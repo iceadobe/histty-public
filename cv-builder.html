@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>CV Builder – Download PDF | histty.in</title>
+<style>
+  :root {
+    --accent: #0f6f6f;
+    --accent-soft: #e6f3f3;
+    --ink: #1a1a1a;
+    --muted: #555;
+    --line: #dcdcdc;
+    --bg: #e9ecef;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "Segoe UI", Arial, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    line-height: 1.4;
+  }
+  .topbar {
+    background: #fff;
+    border-bottom: 2px solid var(--accent);
+    padding: 14px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .topbar h1 { font-size: 18px; color: var(--accent); }
+  .topbar .sub { font-size: 12px; color: var(--muted); }
+  .actions { display: flex; gap: 10px; }
+  button {
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    border-radius: 6px;
+    padding: 8px 16px;
+    cursor: pointer;
+    border: 1px solid var(--accent);
+  }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-ghost { background: #fff; color: var(--accent); }
+  button:hover { filter: brightness(1.08); }
+  .layout {
+    display: flex;
+    gap: 20px;
+    max-width: 1400px;
+    margin: 20px auto;
+    padding: 0 20px;
+    align-items: flex-start;
+  }
+  .form-col { flex: 1 1 460px; min-width: 320px; }
+  .preview-col { flex: 1 1 620px; display: flex; justify-content: center; }
+  .card {
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 16px 18px;
+    margin-bottom: 16px;
+  }
+  .card h2 {
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 1.4px;
+    color: var(--accent);
+    border-bottom: 1px solid var(--line);
+    padding-bottom: 4px;
+    margin-bottom: 10px;
+  }
+  label { display: block; font-size: 11.5px; font-weight: 600; color: var(--muted); margin: 8px 0 3px; }
+  input[type="text"], textarea {
+    width: 100%;
+    font: inherit;
+    font-size: 13px;
+    padding: 7px 9px;
+    border: 1px solid var(--line);
+    border-radius: 5px;
+    background: #fbfcfc;
+  }
+  textarea { resize: vertical; min-height: 64px; }
+  input:focus, textarea:focus { outline: 2px solid var(--accent-soft); border-color: var(--accent); }
+  .row { display: flex; gap: 10px; }
+  .row > div { flex: 1; }
+  .entry {
+    border: 1px dashed var(--line);
+    border-radius: 6px;
+    padding: 10px 12px;
+    margin-bottom: 10px;
+    position: relative;
+  }
+  .entry .remove {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    background: none;
+    border: none;
+    color: #b03a3a;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    padding: 2px 6px;
+  }
+  .add-btn {
+    background: var(--accent-soft);
+    color: var(--accent);
+    border: 1px dashed var(--accent);
+    width: 100%;
+    padding: 7px;
+    font-size: 12px;
+  }
+  .hint { font-size: 11px; color: var(--muted); margin-top: 6px; }
+  /* Preview sheet */
+  .sheet {
+    width: 210mm;
+    max-width: 100%;
+    background: #fff;
+    box-shadow: 0 4px 18px rgba(0,0,0,.15);
+    padding: 12mm 13mm 10mm;
+    font-size: 12px;
+    line-height: 1.34;
+    color: var(--ink);
+  }
+  .sheet header { border-bottom: 2px solid var(--accent); padding-bottom: 8px; margin-bottom: 10px; }
+  .sheet h1 { font-size: 24px; color: var(--accent); letter-spacing: .3px; }
+  .sheet .headline { font-size: 13px; font-weight: 600; margin-top: 4px; }
+  .sheet .contact { font-size: 11.5px; color: var(--muted); margin-top: 6px; }
+  .sheet .contact span { margin-right: 14px; }
+  .sheet h2 {
+    font-size: 11.5px; text-transform: uppercase; letter-spacing: 1.4px;
+    color: var(--accent); border-bottom: 1px solid var(--line);
+    padding-bottom: 3px; margin: 10px 0 5px;
+  }
+  .sheet p { font-size: 12px; text-align: justify; margin-bottom: 4px; }
+  .sheet ul { padding-left: 15px; margin: 3px 0 0; }
+  .sheet li { font-size: 11.5px; margin-bottom: 2px; text-align: justify; }
+  .sheet .item { margin-bottom: 8px; }
+  .sheet .item .head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+  .sheet .item .title { font-weight: 700; font-size: 12.5px; }
+  .sheet .item .date { font-size: 11px; color: var(--accent); font-weight: 600; }
+  .sheet .item .years {
+    font-size: 10.5px; font-weight: 700; color: var(--accent);
+    background: var(--accent-soft); border: 1px solid #bfe0e0;
+    border-radius: 10px; padding: 1px 8px; white-space: nowrap;
+  }
+  .sheet .comp { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+  .sheet .comp span { font-size: 11.5px; }
+  .sheet .comp span::before { content: "\25AA"; color: var(--accent); margin-right: 6px; }
+  .sheet .edu { display: flex; justify-content: space-between; align-items: baseline; }
+  .sheet .edu .title { font-weight: 700; font-size: 12px; }
+  .sheet .edu .date { font-size: 11px; color: var(--accent); font-weight: 600; }
+  .sheet .edu .sub { font-size: 11px; color: var(--muted); }
+  @media (max-width: 1100px) {
+    .layout { flex-direction: column; }
+    .preview-col { display: none; }
+    .preview-col.show { display: flex; }
+  }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div>
+    <h1>CV Builder</h1>
+    <div class="sub">Fill the fields, preview, and download a PDF &mdash; nothing is saved or uploaded.</div>
+  </div>
+  <div class="actions">
+    <button class="btn-ghost" id="sampleBtn" type="button">Load Example</button>
+    <button class="btn-ghost" id="previewBtn" type="button">Preview</button>
+    <button class="btn-primary" id="downloadBtn" type="button">Download PDF</button>
+  </div>
+</div>
+
+<div class="layout">
+  <div class="form-col">
+    <div class="card">
+      <h2>Basics</h2>
+      <label>Full Name</label>
+      <input id="f-name" type="text" placeholder="e.g. Sabikshya Adhikari"/>
+      <label>Professional Headline</label>
+      <input id="f-headline" type="text" placeholder="e.g. DOH Licensed Dental Assistant | Chairside Support &amp; Patient Care"/>
+      <div class="row">
+        <div><label>Location</label><input id="f-location" type="text" placeholder="City, Country"/></div>
+        <div><label>Licence / Registration No.</label><input id="f-licence" type="text" placeholder="e.g. DHA Licence No. 89399"/></div>
+      </div>
+      <label>Verification / Extra Contact Line</label>
+      <input id="f-extra" type="text" placeholder="e.g. NMC Registered &bull; DataFlow Verified"/>
+    </div>
+
+    <div class="card">
+      <h2>Professional Summary</h2>
+      <textarea id="f-summary" rows="4" placeholder="2-4 sentences: role, qualification, key strengths."></textarea>
+    </div>
+
+    <div class="card">
+      <h2>Core Competencies</h2>
+      <textarea id="f-competencies" rows="4" placeholder="One competency per line (keep it short, 6-10 lines)."></textarea>
+      <div class="hint">Tip: 6-10 short items read better than a long wall.</div>
+    </div>
+
+    <div class="card">
+      <h2>Experience</h2>
+      <div id="exp-list"></div>
+      <button class="add-btn" id="add-exp" type="button">+ Add Experience</button>
+    </div>
+
+    <div class="card">
+      <h2>Education</h2>
+      <div id="edu-list"></div>
+      <button class="add-btn" id="add-edu" type="button">+ Add Education</button>
+    </div>
+
+    <div class="card">
+      <h2>Registration &amp; Languages</h2>
+      <label>Registrations (one per line)</label>
+      <textarea id="f-registration" rows="3" placeholder="e.g. Dental Assistant (DHA) Licence No. 89399 — Dental Council of Nepal"></textarea>
+      <label>Languages</label>
+      <input id="f-languages" type="text" placeholder="e.g. English – Professional • Nepali – Native • Hindi – Native"/>
+    </div>
+  </div>
+
+  <div class="preview-col" id="preview-col">
+    <div class="sheet" id="sheet"></div>
+  </div>
+</div>
+
+<script>
+"use strict";
+
+/* ---------- data model ---------- */
+
+function readData() {
+  const val = (id) => document.getElementById(id).value.trim();
+  return {
+    name: val("f-name") || "Your Name",
+    headline: val("f-headline") || "Professional Headline",
+    location: val("f-location"),
+    licence: val("f-licence"),
+    extra: val("f-extra"),
+    summary: val("f-summary"),
+    competencies: val("f-competencies").split("\n").map(s => s.trim()).filter(Boolean),
+    experience: [...document.querySelectorAll("#exp-list .entry")].map(e => ({
+      role: e.querySelector("[data-role]").value.trim(),
+      org: e.querySelector("[data-org]").value.trim(),
+      location: e.querySelector("[data-location]").value.trim(),
+      period: e.querySelector("[data-period]").value.trim(),
+      years: e.querySelector("[data-years]").value.trim(),
+      bullets: e.querySelector("[data-bullets]").value.split("\n").map(s => s.trim()).filter(Boolean)
+    })).filter(e => e.role || e.org || e.bullets.length),
+    education: [...document.querySelectorAll("#edu-list .entry")].map(e => ({
+      degree: e.querySelector("[data-degree]").value.trim(),
+      school: e.querySelector("[data-school]").value.trim(),
+      period: e.querySelector("[data-period]").value.trim()
+    })).filter(e => e.degree || e.school),
+    registration: val("f-registration").split("\n").map(s => s.trim()).filter(Boolean),
+    languages: val("f-languages")
+  };
+}
+
+/* ---------- preview ---------- */
+
+function esc(s) {
+  return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+/* escape, then turn **text** into <strong>text</strong> */
+function richText(s) {
+  return esc(s).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
+}
+
+function renderPreview() {
+  const d = readData();
+  const contact = [d.location, d.licence, d.extra].filter(Boolean).map(s => `<span>${esc(s)}</span>`).join("");
+  const comp = d.competencies.map(c => `<span>${esc(c)}</span>`).join("");
+  const exp = d.experience.map(e => `
+    <div class="item">
+      <div class="head">
+        <div class="title">${esc([e.role, e.org].filter(Boolean).join(" | "))}${e.location ? " &ndash; " + esc(e.location) : ""}</div>
+        ${e.years ? `<div class="years">${esc(e.years)}</div>` : ""}
+      </div>
+      ${e.period ? `<div class="date">${esc(e.period)}</div>` : ""}
+      ${e.bullets.length ? "<ul>" + e.bullets.map(b => `<li>${richText(b)}</li>`).join("") + "</ul>" : ""}
+    </div>`).join("");
+  const edu = d.education.map(e => `
+    <div class="item">
+      <div class="edu">
+        <div class="title">${esc(e.degree)}</div>
+        <div class="date">${esc(e.period)}</div>
+      </div>
+      <div class="sub">${esc(e.school)}</div>
+    </div>`).join("");
+  const reg = d.registration.map(r => `<li>${richText(r)}</li>`).join("");
+  document.getElementById("sheet").innerHTML = `
+    <header>
+      <h1>${esc(d.name)}</h1>
+      <div class="headline">${esc(d.headline)}</div>
+      <div class="contact">${contact}</div>
+    </header>
+    ${d.summary ? `<h2>Professional Summary</h2><p>${esc(d.summary)}</p>` : ""}
+    ${comp ? `<h2>Core Competencies</h2><div class="comp">${comp}</div>` : ""}
+    ${exp ? `<h2>Professional Experience</h2>${exp}` : ""}
+    ${edu ? `<h2>Education</h2>${edu}` : ""}
+    ${reg ? `<h2>Professional Registration</h2><ul>${reg}</ul>` : ""}
+    ${d.languages ? `<h2>Languages</h2><p>${esc(d.languages)}</p>` : ""}`;
+  document.getElementById("preview-col").classList.add("show");
+}
+
+/* ---------- repeatable entries ---------- */
+
+let expCount = 0, eduCount = 0;
+
+function addExperience(prep) {
+  expCount++;
+  const div = document.createElement("div");
+  div.className = "entry";
+  div.innerHTML = `
+    <button class="remove" type="button" title="Remove">&times;</button>
+    <div class="row">
+      <div><label>Role / Title</label><input type="text" data-role placeholder="e.g. Dental Assistant"/></div>
+      <div><label>Years</label><input type="text" data-years placeholder="e.g. ~1+ year"/></div>
+    </div>
+    <label>Organization</label><input type="text" data-org placeholder="Clinic / Company"/>
+    <div class="row">
+      <div><label>Location</label><input type="text" data-location placeholder="City, Country"/></div>
+      <div><label>Period</label><input type="text" data-period placeholder="Sep 2025 – Present"/></div>
+    </div>
+    <label>Achievements (one per line)</label>
+    <textarea data-bullets rows="4" placeholder="One bullet per line. Start with an action verb."></textarea>`;
+  div.querySelector(".remove").onclick = () => div.remove();
+  if (prep) {
+    div.querySelector("[data-role]").value = prep.role || "";
+    div.querySelector("[data-org]").value = prep.org || "";
+    div.querySelector("[data-location]").value = prep.location || "";
+    div.querySelector("[data-period]").value = prep.period || "";
+    div.querySelector("[data-years]").value = prep.years || "";
+    div.querySelector("[data-bullets]").value = (prep.bullets || []).join("\n");
+  }
+  document.getElementById("exp-list").appendChild(div);
+}
+
+function addEducation(prep) {
+  eduCount++;
+  const div = document.createElement("div");
+  div.className = "entry";
+  div.innerHTML = `
+    <button class="remove" type="button" title="Remove">&times;</button>
+    <div class="row">
+      <div><label>Degree</label><input type="text" data-degree placeholder="e.g. Bachelor of Dental Surgery (BDS)"/></div>
+      <div><label>Period</label><input type="text" data-period placeholder="2017 – 2024"/></div>
+    </div>
+    <label>Institution</label><input type="text" data-school placeholder="University / School, Location"/>`;
+  div.querySelector(".remove").onclick = () => div.remove();
+  if (prep) {
+    div.querySelector("[data-degree]").value = prep.degree || "";
+    div.querySelector("[data-school]").value = prep.school || "";
+    div.querySelector("[data-period]").value = prep.period || "";
+  }
+  document.getElementById("edu-list").appendChild(div);
+}
+
+/* ---------- vanilla PDF writer (Helvetica, A4, multi-page) ---------- */
+
+const W_H = [
+  278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,
+  556,556,556,556,556,556,556,556,556,556,278,278,584,584,584,555,
+  1015,667,667,722,722,667,611,778,722,278,556,722,611,833,722,778,
+  667,778,722,667,611,722,667,944,667,667,611,278,278,278,469,556,
+  333,556,556,500,556,556,333,556,556,278,278,556,278,833,556,556,
+  556,556,333,500,278,556,500,778,556,500,500,334,260,334,584
+];
+const W_B = [
+  278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,
+  556,556,556,556,556,556,556,556,556,556,278,278,584,584,584,555,
+  1015,722,722,722,722,667,611,778,722,278,556,722,611,833,722,800,
+  667,800,722,667,611,722,667,944,667,667,611,278,278,278,469,556,
+  333,556,611,556,611,556,333,611,611,278,278,556,278,889,611,611,
+  611,611,389,556,333,611,556,778,556,556,500,389,260,389,584
+];
+
+const UNI_MAP = { 0x2013: 150, 0x2014: 151, 0x2018: 145, 0x2019: 146, 0x201C: 147, 0x201D: 148, 0x2022: 149, 0x2026: 133, 0x00A0: 32 };
+
+function toWinAnsi(str) {
+  let out = "";
+  for (const ch of str) {
+    let c = ch.codePointAt(0);
+    if (UNI_MAP[c] !== undefined) c = UNI_MAP[c];
+    if (c < 32 || c > 255) c = 63; // '?'
+    out += String.fromCharCode(c);
+  }
+  return out;
+}
+
+function strWidth(str, size, bold) {
+  const table = bold ? W_B : W_H;
+  const s = toWinAnsi(str);
+  let w = 0;
+  for (let i = 0; i < s.length; i++) {
+    const c = s.charCodeAt(i);
+    w += (table[Math.min(Math.max(c - 32, 0), table.length - 1)] || 556);
+  }
+  return w * size / 1000;
+}
+
+function pdfEscape(str) {
+  return toWinAnsi(str).replace(/\\/g, "\\\\").replace(/\(/g, "\\(").replace(/\)/g, "\\)");
+}
+
+/* inline bold: split "a **b** c" into runs of {w, b} word tokens */
+function richTokens(text) {
+  const toks = [];
+  const re = /\*\*(.+?)\*\*/g;
+  let last = 0, m;
+  const push = (seg, bold) => {
+    for (const w of seg.split(/\s+/).filter(Boolean)) toks.push({ w, b: bold });
+  };
+  while ((m = re.exec(text))) {
+    if (m.index > last) push(text.slice(last, m.index), false);
+    push(m[1], true);
+    last = m.index + m[0].length;
+  }
+  if (last < text.length) push(text.slice(last), false);
+  return toks.length ? toks : [{ w: text, b: false }];
+}
+
+function wrapRich(text, size, maxW) {
+  const toks = richTokens(text);
+  const lines = []; let cur = []; let curW = 0;
+  for (const tk of toks) {
+    const wW = strWidth(tk.w, size, tk.b);
+    const gap = cur.length ? strWidth(" ", size, false) : 0;
+    if (curW + gap + wW > maxW && cur.length) { lines.push(cur); cur = [tk]; curW = wW; }
+    else { cur.push(tk); curW += gap + wW; }
+  }
+  if (cur.length) lines.push(cur);
+  return lines.length ? lines : [[{ w: "", b: false }]];
+}
+
+function buildPDF(data) {
+  const PW = 595.28, PH = 841.89, M = 54, BOTTOM = 60;
+  const CW = PW - 2 * M;
+  let ops = [], y = 0;
+  const pages = [];
+
+  function newPage() { ops = []; y = PH - M; pages.push(ops); }
+  function ensure(h) { if (y - h < BOTTOM) newPage(); }
+  function txt(str, x, yy, size, bold, color) {
+    ops.push(`BT /${bold ? "F2" : "F1"} ${size} Tf 1 0 0 1 ${x.toFixed(2)} ${yy.toFixed(2)} Tm ${color || "0 0 0"} rg (${pdfEscape(str)}) Tj ET`);
+  }
+  function line(x1, yy, x2, w, color) {
+    ops.push(`${color || "0.86 0.86 0.86"} RG ${w} w ${x1} ${yy} m ${x2} ${yy} l S`);
+  }
+  function wrap(str, size, bold, maxW) {
+    const words = str.split(/\s+/).filter(Boolean);
+    const lines = []; let cur = "";
+    for (const w of words) {
+      const test = cur ? cur + " " + w : w;
+      if (strWidth(test, size, bold) > maxW && cur) { lines.push(cur); cur = w; }
+      else cur = test;
+    }
+    if (cur) lines.push(cur);
+    return lines.length ? lines : [""];
+  }
+  function para(str, size, indent, bold) {
+    const lines = wrap(str, size, !!bold, CW - indent);
+    ensure(lines.length * (size * 1.32));
+    for (const l of lines) { y -= size * 1.32; txt(l, M + indent, y, size, bold); }
+    y -= 3;
+  }
+  function heading(title) {
+    ensure(26);
+    y -= 14;
+    txt(title.toUpperCase(), M, y, 9, true, "0.06 0.44 0.44");
+    y -= 5;
+    line(M, y, PW - M, 0.7);
+    y -= 8;
+  }
+  function richLine(toks, x, yy, size) {
+    let cx = x;
+    for (const tk of toks) {
+      txt(tk.w, cx, yy, size, tk.b);
+      cx += strWidth(tk.w + " ", size, tk.b);
+    }
+  }
+  function bullet(text, size) {
+    const indent = 14;
+    const lines = wrapRich(text, size, CW - indent);
+    ensure(lines.length * (size * 1.32) + 2);
+    y -= size * 1.32;
+    txt("\u2022", M + 3, y, size, false);
+    richLine(lines[0], M + indent, y, size);
+    for (let i = 1; i < lines.length; i++) { y -= size * 1.32; richLine(lines[i], M + indent, y, size); }
+    y -= 2;
+  }
+  function pill(text, rightX, yy, size) {
+    const padX = 6, h = size + 5;
+    const w = strWidth(text, size, true) + padX * 2;
+    const x = rightX - w;
+    ops.push(`0.90 0.95 0.95 rg 0.75 0.88 0.88 RG 0.7 w ${x.toFixed(2)} ${(yy - 3).toFixed(2)} ${w.toFixed(2)} ${h} re f S`);
+    txt(text, x + padX, yy, size, true, "0.06 0.44 0.44");
+  }
+
+  /* header */
+  newPage();
+  y = PH - M;
+  txt(data.name, M, y, 20, true);
+  y -= 16;
+  txt(data.headline, M, y, 10.5, true);
+  y -= 14;
+  const contact = [data.location, data.licence, data.extra].filter(Boolean).join("   ");
+  if (contact) { txt(contact, M, y, 8.5, false, "0.33 0.33 0.33"); y -= 10; }
+  y -= 4;
+  line(M, y, PW - M, 2, "0.06 0.44 0.44");
+  y -= 14;
+
+  if (data.summary) { heading("Professional Summary"); para(data.summary, 10, 0); }
+  if (data.competencies.length) {
+    heading("Core Competencies");
+    const items = data.competencies;
+    const colGap = 18, cols = 2, colW = (CW - colGap) / cols;
+    const colLines = [[], []];
+    let target = [0, 0];
+    for (const c of items) {
+      const lines = wrap("\u2022 " + c, 9.5, false, colW - 12);
+      const col = target[0] <= target[1] ? 0 : 1;
+      for (const l of lines) { colLines[col].push(l); target[col] += 12.5; }
+    }
+    const maxLines = Math.max(colLines[0].length, colLines[1].length);
+    ensure(maxLines * 12.5 + 6);
+    const startY = y;
+    for (let c = 0; c < 2; c++) {
+      let yy = startY;
+      for (const l of colLines[c]) { yy -= 12.5; txt(l, M + c * (colW + colGap), yy, 9.5, false); }
+    }
+    y = startY - maxLines * 12.5 - 6;
+  }
+
+  if (data.experience.length) {
+    heading("Professional Experience");
+    for (const e of data.experience) {
+      const title = [e.role, e.org].filter(Boolean).join(" | ") + (e.location ? " - " + e.location : "");
+      const titleLines = wrap(title, 10.5, true, CW - 70);
+      ensure(titleLines.length * 14 + 16);
+      y -= 13;
+      txt(titleLines[0], M, y, 10.5, true);
+      if (e.years) pill(e.years, PW - M, y, 8.5);
+      for (let i = 1; i < titleLines.length; i++) { y -= 13; txt(titleLines[i], M, y, 10.5, true); }
+      if (e.period) { y -= 12; txt(e.period, M, y, 9, true, "0.06 0.44 0.44"); }
+      y -= 4;
+      for (const b of e.bullets) bullet(b, 9.5);
+      y -= 6;
+    }
+  }
+
+  if (data.education.length) {
+    heading("Education");
+    for (const ed of data.education) {
+      ensure(30);
+      y -= 12;
+      txt(ed.degree || "", M, y, 10.5, true);
+      if (ed.period) txt(ed.period, PW - M - strWidth(ed.period, 9, true), y, 9, true, "0.06 0.44 0.44");
+      if (ed.school) { y -= 12; txt(ed.school, M, y, 9, false, "0.33 0.33 0.33"); }
+      y -= 6;
+    }
+  }
+
+  if (data.registration.length) {
+    heading("Professional Registration");
+    for (const r of data.registration) bullet(r, 9.5);
+  }
+  if (data.languages) { heading("Languages"); para(data.languages, 10, 0); }
+
+  /* assemble PDF */
+  const fontRes = "<< /F1 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >> /F2 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >> >>";
+  const objs = [];
+  const pageObjNums = pages.map((_, i) => 5 + i * 2);
+  objs[1] = "<< /Type /Catalog /Pages 2 0 R >>";
+  objs[2] = `<< /Type /Pages /Kids [${pageObjNums.map(n => n + " 0 R").join(" ")}] /Count ${pages.length} >>`;
+  objs[3] = fontRes;
+  objs[4] = "null";
+  pages.forEach((stream, i) => {
+    const pageNum = 5 + i * 2, streamNum = 6 + i * 2;
+    objs[pageNum] = `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PW} ${PH}] /Resources ${objs[3]} /Contents ${streamNum} 0 R >>`;
+    const s = stream.join("\n");
+    objs[streamNum] = `<< /Length ${s.length} >>\nstream\n${s}\nendstream`;
+  });
+
+  let pdf = "%PDF-1.4\n";
+  const offsets = [0];
+  for (let i = 1; i < objs.length; i++) {
+    offsets[i] = pdf.length;
+    pdf += `${i} 0 obj\n${objs[i]}\nendobj\n`;
+  }
+  const xref = pdf.length;
+  pdf += `xref\n0 ${objs.length}\n0000000000 65535 f \n`;
+  for (let i = 1; i < objs.length; i++) pdf += String(offsets[i]).padStart(10, "0") + " 00000 n \n";
+  pdf += `trailer\n<< /Size ${objs.length} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`;
+
+  const bytes = new Uint8Array(pdf.length);
+  for (let i = 0; i < pdf.length; i++) bytes[i] = pdf.charCodeAt(i) & 0xff;
+  return bytes;
+}
+
+/* ---------- wiring ---------- */
+
+function downloadPDF() {
+  const d = readData();
+  const bytes = buildPDF(d);
+  const blob = new Blob([bytes], { type: "application/pdf" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  const slug = (d.name || "cv").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "cv";
+  a.href = url;
+  a.download = `${slug}-cv.pdf`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
+
+function loadSample() {
+  const set = (id, v) => { document.getElementById(id).value = v; };
+  set("f-name", "Sabikshya Adhikari");
+  set("f-headline", "DOH Licensed Dental Assistant | Chairside Support, Infection Control & Patient Care");
+  set("f-location", "Kapilvastu, Nepal");
+  set("f-licence", "DHA Licence No. 89399");
+  set("f-extra", "Nepal Medical Council (NMC) Registered \u2022 DataFlow Verified \u2013 POSITIVE");
+  set("f-summary", "DOH/HAAD-licensed Dental Assistant with a Bachelor of Dental Surgery (BDS) and hands-on clinical experience across dental clinic and hospital environments. Skilled in chairside assistance, treatment-room and instrument preparation, sterilization and infection control, patient comfort, dental radiography assistance, and accurate clinical documentation. Confident working with children and uncooperative patients, and experienced in supporting dentists during general, surgical, and specialist procedures while maintaining patient safety and regulatory compliance.");
+  set("f-competencies", "Chairside assistance\nSterilization & infection control (CSSD)\nTreatment-room & instrument prep\nPatient comfort & child management\nDental radiography assistance\nClinical documentation & EMR\nOrthodontic & surgical assistance\nTeam collaboration");
+  document.getElementById("exp-list").innerHTML = "";
+  document.getElementById("edu-list").innerHTML = "";
+  addExperience({
+    role: "Dental Assistant", org: "Kapilvastu Dental Clinic", location: "Char Number, Kapilvastu, Nepal",
+    period: "September 2025 \u2013 Present", years: "~1.3 year",
+    bullets: [
+      "Provide **chairside assistance** to dentists during general, surgical, and specialist procedures, preparing treatment rooms, instruments, materials, and trays for each appointment.",
+      "Maintain **infection control, sterilization, and CSSD** standards \u2014 safe instrument handling, sterilization flow, and clinical hygiene in line with regulatory requirements.",
+      "Prepare patients for examinations and treatment, ensuring **comfort, readiness, and clear communication**, including management of children and uncooperative patients.",
+      "Assist with **dental radiography** and maintain accurate treatment records, histories, and clinical notes using clinic systems.",
+      "Assist in **orthodontic** (module and wire change) and **surgical** cases, including extractions, denture procedures, and minor oral surgery.",
+      "Monitor dental consumables and equipment, and provide oral-hygiene education and post-treatment instructions to patients."
+    ]
+  });
+  addExperience({
+    role: "Dental Intern (Rotational Internship)", org: "College of Medical Sciences Teaching Hospital", location: "Bharatpur, Chitwan, Nepal",
+    period: "August 2024 \u2013 August 2025", years: "1 year",
+    bullets: [
+      "Completed clinical rotations across Oral Surgery, Endodontics, Prosthodontics, Periodontics, Orthodontics, and Operative Dentistry.",
+      "Assisted in dental and minor oral surgery procedures in a hospital setting, including extractions, third molars, and root procedures.",
+      "Assisted in root canal treatment, crown and bridge, and denture procedures, and performed patient assessments, charting, and radiography support.",
+      "Maintained infection-control and clinical-hygiene standards and delivered patient education and post-treatment instructions."
+    ]
+  });
+  addEducation({ degree: "Bachelor of Dental Surgery (BDS)", school: "College of Medical Sciences, Kathmandu University, Nepal \u2014 Conferred December 2025", period: "December 2017 \u2013 May 2024" });
+  addEducation({ degree: "+2 Science (NEB)", school: "Paramount Boarding Higher Secondary School, Nayagam, Butwal, Nepal", period: "2015 \u2013 2017" });
+  set("f-registration", "**Dental Assistant (DHA) Licence \u2014 No. 89399** \u2014 Dental Council of Nepal / Department of Health, registered licence holder\n**Nepal Medical Council (NMC)** \u2014 Registered licence holder, Nepal\n**DataFlow Verification \u2014 POSITIVE** \u2014 Case Ref. M014-2610-3264522, issued to MOHESR, Abu Dhabi, UAE (Nov 2026)");
+  set("f-languages", "English \u2013 Professional \u2022 Nepali \u2013 Native \u2022 Hindi \u2013 Native");
+  renderPreview();
+}
+
+document.getElementById("sampleBtn").addEventListener("click", loadSample);
+document.getElementById("previewBtn").addEventListener("click", renderPreview);
+document.getElementById("downloadBtn").addEventListener("click", () => { renderPreview(); downloadPDF(); });
+document.getElementById("add-exp").addEventListener("click", () => addExperience());
+document.getElementById("add-edu").addEventListener("click", () => addEducation());
+document.querySelectorAll("input, textarea").forEach(el => el.addEventListener("input", () => {
+  if (document.getElementById("preview-col").classList.contains("show")) renderPreview();
+}));
+
+addExperience();
+addEducation();
+renderPreview();
+</script>
+</body>
+</html>
