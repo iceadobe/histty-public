@@ -55,6 +55,8 @@
   }
   .form-col { flex: 1 1 460px; min-width: 320px; }
   .preview-col { flex: 1 1 620px; display: flex; justify-content: center; }
+  .preview-toolbar { display: none; }
+  .sheet-frame { position: relative; }
   .card {
     background: #fff;
     border: 1px solid var(--line);
@@ -113,16 +115,16 @@
     font-size: 12px;
   }
   .hint { font-size: 11px; color: var(--muted); margin-top: 6px; }
-  /* Preview sheet */
+  /* Preview sheet — always true A4 size (matches the downloaded PDF) */
   .sheet {
     width: 210mm;
-    max-width: 100%;
     background: #fff;
     box-shadow: 0 4px 18px rgba(0,0,0,.15);
     padding: 12mm 13mm 10mm;
     font-size: 12px;
     line-height: 1.34;
     color: var(--ink);
+    transform-origin: top left;
   }
   .sheet header { border-bottom: 2px solid var(--accent); padding-bottom: 8px; margin-bottom: 10px; }
   .sheet h1 { font-size: 24px; color: var(--accent); letter-spacing: .3px; }
@@ -157,9 +159,15 @@
     .layout { flex-direction: column; padding: 0 12px; gap: 14px; }
     .form-col { flex: 1 1 auto; min-width: 0; width: 100%; }
     .preview-col { display: none; }
-    .preview-col.show { display: flex; width: 100%; }
-    /* A4 sheet must not force horizontal scroll on small screens */
-    .sheet { width: 100%; max-width: 100%; padding: 6mm 5mm; }
+    .preview-col.show { display: flex; flex-direction: column; width: 100%; }
+    /* full-size A4 is kept; only the preview region scrolls horizontally */
+    .preview-col.show { overflow-x: auto; }
+    .preview-toolbar { display: flex; justify-content: flex-end; margin-bottom: 8px; }
+    .preview-toolbar button {
+      font-size: 12px; padding: 6px 12px; border: 1px solid var(--accent);
+      background: #fff; color: var(--accent); border-radius: 6px; cursor: pointer;
+    }
+    .preview-toolbar button.active { background: var(--accent); color: #fff; }
   }
   @media (max-width: 640px) {
     .topbar { padding: 12px 14px; }
@@ -170,10 +178,6 @@
     /* stack paired fields so inputs stay tappable */
     .row { flex-direction: column; gap: 0; }
     .entry { padding: 10px 10px; }
-    .sheet { font-size: 11px; }
-    .sheet h1 { font-size: 20px; }
-    .sheet .comp { gap: 3px 12px; }
-    .sheet .comp span { font-size: 10.5px; }
   }
 </style>
 </head>
@@ -239,7 +243,12 @@
   </div>
 
   <div class="preview-col" id="preview-col">
-    <div class="sheet" id="sheet"></div>
+    <div class="preview-toolbar">
+      <button id="fitToggle" type="button">Fit to screen</button>
+    </div>
+    <div class="sheet-frame" id="sheet-frame">
+      <div class="sheet" id="sheet"></div>
+    </div>
   </div>
 </div>
 
@@ -322,7 +331,40 @@ function renderPreview() {
     ${reg ? `<h2>Professional Registration</h2><ul>${reg}</ul>` : ""}
     ${d.languages ? `<h2>Languages</h2><p>${esc(d.languages)}</p>` : ""}`;
   document.getElementById("preview-col").classList.add("show");
+  applyScale();
 }
+
+/* ---------- preview scaling (full-size A4; optional fit-to-width on mobile) ---------- */
+
+let fitWidth = false;
+
+function applyScale() {
+  const frame = document.getElementById("sheet-frame");
+  const sheet = document.getElementById("sheet");
+  const col = document.getElementById("preview-col");
+  if (!frame || !sheet || !col) return;
+  const naturalW = sheet.offsetWidth || 1;
+  const naturalH = sheet.offsetHeight || 1;
+  const avail = col.clientWidth;
+  const isMobile = window.innerWidth <= 1100;
+  let scale = 1;
+  if (!isMobile) {
+    scale = Math.min(1, avail / naturalW);   // desktop: shrink only if column is narrower
+  } else if (fitWidth) {
+    scale = Math.min(1, avail / naturalW);   // mobile fit mode: shrink to screen width
+  }
+  sheet.style.transform = "scale(" + scale + ")";
+  frame.style.width = (naturalW * scale) + "px";
+  frame.style.height = (naturalH * scale) + "px";
+}
+
+document.getElementById("fitToggle").addEventListener("click", () => {
+  fitWidth = !fitWidth;
+  document.getElementById("fitToggle").classList.toggle("active", fitWidth);
+  document.getElementById("fitToggle").textContent = fitWidth ? "Full size" : "Fit to screen";
+  applyScale();
+});
+window.addEventListener("resize", applyScale);
 
 /* ---------- repeatable entries ---------- */
 
@@ -684,6 +726,7 @@ document.getElementById("add-edu").addEventListener("click", () => addEducation(
 document.querySelectorAll("input, textarea").forEach(el => el.addEventListener("input", () => {
   if (document.getElementById("preview-col").classList.contains("show")) renderPreview();
 }));
+window.addEventListener("load", applyScale);
 
 addExperience();
 addEducation();
