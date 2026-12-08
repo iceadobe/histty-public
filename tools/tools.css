@@ -151,7 +151,7 @@ body.tool-page {
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 12px;
-  padding: 14px 20px;
+  padding: 14px max(20px, calc(50% - 560px));
   background: var(--tool-surface);
   border-bottom: 1px solid var(--tool-border);
   position: sticky;
