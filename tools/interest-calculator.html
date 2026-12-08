@@ -102,6 +102,12 @@
         </span>
         <span class="tool-result-value" id="final">—</span>
       </div>
+      <div class="tool-result">
+        <span class="tool-result-label">Effective monthly EMI
+          <span class="tool-info">i<span class="tool-info-text">The fixed monthly amount you could withdraw from this corpus, so it lasts the full term — like a loan instalment paid back to yourself.</span></span>
+        </span>
+        <span class="tool-result-value" id="emiOut">—</span>
+      </div>
       <div class="tool-result" id="simpleRow">
         <span class="tool-result-label">Simple interest (comparison)
           <span class="tool-info">i<span class="tool-info-text">Interest earned only on the original principal — shown so you can see what compounding adds.</span></span>
@@ -139,6 +145,7 @@
   var principalField = T.qs("#principalField"), monthlyField = T.qs("#monthlyField");
   var freqField = T.qs("#freqField"), timingField = T.qs("#timingField"), simpleRow = T.qs("#simpleRow");
   var investedEl = T.qs("#invested"), interestEl = T.qs("#interest"), finalEl = T.qs("#final"), simpleEl = T.qs("#simple");
+  var emiOutEl = T.qs("#emiOut");
   var planBody = T.qs("#planBody"), planFoot = T.qs("#planFoot"), expandAllBtn = T.qs("#expandAllBtn");
   var allExpanded = false;
 
@@ -209,6 +216,13 @@
     T.set(investedEl, T.fmt(invested, 2));
     T.set(interestEl, T.fmt(interest, 2));
     T.set(finalEl, T.fmt(finalAmt, 2));
+    // Effective monthly EMI: the fixed monthly withdrawal that draws the
+    // corpus down to zero over the same term (annuity payout).
+    var emiMonths = Math.round(t * 12);
+    var emiRate = r / 100 / 12;
+    var emi = emiRate === 0 ? finalAmt / emiMonths
+      : finalAmt * emiRate / (1 - Math.pow(1 + emiRate, -emiMonths));
+    T.set(emiOutEl, T.fmt(emi, 2));
     renderPlan(yearsArr, invested, interest);
   }
 

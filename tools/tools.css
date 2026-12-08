@@ -59,6 +59,48 @@ body.tool-page {
   -webkit-font-smoothing: antialiased;
 }
 
+/* ---- Site nav (injected by tools.js) ---------------------------------- */
+.tool-nav {
+  background: var(--tool-bg);
+  border-bottom: 1px solid var(--tool-border);
+}
+.tool-nav-inner {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 10px 20px;
+}
+.tool-nav-brand {
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--tool-text);
+  text-decoration: none;
+}
+.tool-nav-brand span { color: var(--tool-accent); }
+.tool-nav-links {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+  flex: 1 1 auto;
+}
+.tool-nav-link {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--tool-text-secondary);
+  text-decoration: none;
+  padding: 6px 10px;
+  border-radius: var(--tool-radius-sm);
+  transition: color 0.15s ease, background 0.15s ease;
+}
+.tool-nav-link:hover { color: var(--tool-text); background: var(--tool-surface-hover); }
+.tool-nav-link.is-active { color: var(--tool-accent); }
+.tool-format-seg { margin-left: auto; }
+
 /* ---- Top bar ---------------------------------------------------------- */
 .tool-topbar {
   display: flex;

@@ -22,17 +22,34 @@
       .addEventListener("change", applyTheme);
   } catch (e) {}
 
-  /* ---- Number formatting ---------------------------------------------- */
-  var nf0 = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
-  var nf2 = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
+  /* ---- Number formatting (locale-aware: global vs Indian) -------------- */
+  var LS_FORMAT = "tool:format";
+  function getFormat() {
+    var v = null;
+    try { v = window.localStorage && window.localStorage.getItem(LS_FORMAT); } catch (e) {}
+    return v === "en-IN" ? "en-IN" : "en-US";
+  }
+  function setFormat(locale) {
+    try { window.localStorage.setItem(LS_FORMAT, locale === "en-IN" ? "en-IN" : "en-US"); } catch (e) {}
+    // Re-run every registered live compute so displayed numbers update.
+    computes.forEach(function (fn) { try { fn(); } catch (e) {} });
+    document.dispatchEvent(new CustomEvent("toolformatchange"));
+  }
+
+  var nfCache = {};
+  function nf(locale, decimals) {
+    var key = locale + "|" + decimals;
+    if (!nfCache[key]) {
+      nfCache[key] = new Intl.NumberFormat(locale, { maximumFractionDigits: decimals });
+    }
+    return nfCache[key];
+  }
 
   /** Format a number for display. `decimals` = max fraction digits. */
   function fmt(value, decimals) {
     if (value === null || value === undefined || !isFinite(value)) return "—";
-    if (decimals === 0) return nf0.format(value);
-    if (decimals === undefined || decimals === 2) return nf2.format(value);
-    var f = new Intl.NumberFormat("en-US", { maximumFractionDigits: decimals });
-    return f.format(value);
+    if (decimals === undefined) decimals = 2;
+    return nf(getFormat(), decimals).format(value);
   }
 
   /** Parse an input value as a finite number, or NaN. */
@@ -50,6 +67,8 @@
   }
 
   /* ---- Live-input wiring ----------------------------------------------- */
+  var computes = [];
+
   /**
    * Recompute `fn` whenever any element in `els` fires input/change.
    * Also persists every wired element's value to localStorage (keyed by the
@@ -58,6 +77,7 @@
    */
   function live(els, fn) {
     restoreInputs(els);
+    if (computes.indexOf(fn) === -1) computes.push(fn);
     var handler = function () { fn(); saveInputs(els); };
     els.forEach(function (el) {
       if (!el) return;
@@ -169,6 +189,68 @@
       .replace(/"/g, "&quot;");
   }
 
+  /* ---- Site navigation + format toggle (injected into every tool page) -- */
+  var NAV_ITEMS = [
+    { name: "Home", url: "/" },
+    { name: "Blog", url: "/blog/" },
+    { name: "Projects", url: "/projects/" },
+    { name: "Logs", url: "/logs/" },
+    { name: "Now", url: "/now/" },
+    { name: "Tools", url: "/tools/" }
+  ];
+
+  function currentPath() {
+    var p = location.pathname.replace(/\/index\.html$/, "/");
+    if (p.charAt(p.length - 1) !== "/") p += "/";
+    return p;
+  }
+
+  function buildNav() {
+    var path = currentPath();
+    var links = NAV_ITEMS.map(function (item) {
+      var active = item.url === path || (item.url !== "/" && path.indexOf(item.url) === 0);
+      return '<a class="tool-nav-link' + (active ? " is-active" : "") + '" href="' + item.url + '">' + esc(item.name) + "</a>";
+    }).join("");
+    var seg = '<div class="tool-seg tool-format-seg" role="group" aria-label="Number format">' +
+      '<button type="button" class="tool-seg-btn" data-format="en-US" title="Global grouping (1,000,000)">Global</button>' +
+      '<button type="button" class="tool-seg-btn" data-format="en-IN" title="Indian grouping (10,00,000 = 1 Cr)">Indian</button>' +
+      "</div>";
+    return '<nav class="tool-nav" aria-label="Site">' +
+      '<div class="tool-nav-inner">' +
+      '<a class="tool-nav-brand" href="/">histty<span>.in</span></a>' +
+      '<div class="tool-nav-links">' + links + "</div>" +
+      seg +
+      "</div></nav>";
+  }
+
+  function injectNav() {
+    if (document.querySelector(".tool-nav")) return;
+    var topbar = document.querySelector(".tool-topbar");
+    var html = buildNav();
+    if (topbar) {
+      topbar.insertAdjacentHTML("beforebegin", html);
+    } else {
+      document.body.insertAdjacentHTML("afterbegin", html);
+    }
+    // Wire the format toggle.
+    var seg = document.querySelector(".tool-format-seg");
+    if (seg) {
+      seg.addEventListener("click", function (ev) {
+        var btn = ev.target.closest("[data-format]");
+        if (btn) setFormat(btn.getAttribute("data-format"));
+      });
+    }
+    syncFormatUI();
+    document.addEventListener("toolformatchange", syncFormatUI);
+  }
+
+  function syncFormatUI() {
+    var cur = getFormat();
+    document.querySelectorAll(".tool-format-seg [data-format]").forEach(function (btn) {
+      btn.classList.toggle("is-active", btn.getAttribute("data-format") === cur);
+    });
+  }
+
   /* Expose a small global namespace for tool pages. */
   window.ToolKit = {
     fmt: fmt,
@@ -180,10 +262,13 @@
     esc: esc,
     qs: qs,
     qsa: qsa,
-    initTooltips: initTooltips
+    initTooltips: initTooltips,
+    getFormat: getFormat,
+    setFormat: setFormat
   };
 
   document.addEventListener("DOMContentLoaded", function () {
+    injectNav();
     initTooltips(document);
   });
 })();
