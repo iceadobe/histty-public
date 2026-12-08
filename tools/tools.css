@@ -60,46 +60,89 @@ body.tool-page {
 }
 
 /* ---- Site nav (injected by tools.js) ---------------------------------- */
+/* Mirrors the site's real header so tool pages feel native. */
 .tool-nav {
-  background: var(--tool-bg);
+  background: var(--tool-surface);
   border-bottom: 1px solid var(--tool-border);
 }
 .tool-nav-inner {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 16px;
   flex-wrap: wrap;
-  max-width: 1200px;
+  max-width: 1160px;
   margin: 0 auto;
-  padding: 10px 20px;
+  padding: 0 20px;
+  min-height: 56px;
 }
 .tool-nav-brand {
-  font-size: 16px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 18px;
   font-weight: 800;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.01em;
   color: var(--tool-text);
   text-decoration: none;
 }
-.tool-nav-brand span { color: var(--tool-accent); }
+.tool-nav-logo { height: 26px; width: auto; }
 .tool-nav-links {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 16px;
   flex-wrap: wrap;
-  flex: 1 1 auto;
 }
 .tool-nav-link {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--tool-text-secondary);
+  position: relative;
+  font-size: 15px;
+  font-weight: 400;
+  color: var(--tool-secondary);
   text-decoration: none;
-  padding: 6px 10px;
-  border-radius: var(--tool-radius-sm);
-  transition: color 0.15s ease, background 0.15s ease;
+  transition: color 0.15s ease;
 }
-.tool-nav-link:hover { color: var(--tool-text); background: var(--tool-surface-hover); }
-.tool-nav-link.is-active { color: var(--tool-accent); }
-.tool-format-seg { margin-left: auto; }
+.tool-nav-link::after {
+  content: "";
+  position: absolute;
+  bottom: -2px;
+  left: 50%;
+  width: 0;
+  height: 2px;
+  background: var(--tool-accent);
+  transform: translateX(-50%);
+  transition: width 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.tool-nav-link:hover::after,
+.tool-nav-link.is-active::after { width: 80%; }
+.tool-nav-link:hover { color: var(--tool-text); }
+.tool-nav-link.is-active { color: var(--tool-text); font-weight: 900; }
+.tool-nav-icon { font-size: 16px; line-height: 1; }
+.tool-nav-delimiter {
+  display: inline-block;
+  width: 0;
+  height: 18px;
+  border-left: 1.5px solid var(--tool-text);
+  opacity: 0.5;
+}
+.tool-nav-theme {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--tool-secondary);
+  cursor: pointer;
+  font-size: 16px;
+  transition: color 0.15s ease;
+}
+.tool-nav-theme:hover { color: var(--tool-text); }
+.tool-nav-theme::before { content: "\263D"; } /* moon */
+.tool-nav-theme[data-icon="sun"]::before { content: "\2600"; } /* sun */
+.tool-format-field { margin-top: 4px; }
+.tool-format-seg { display: inline-flex; }
 
 /* ---- Top bar ---------------------------------------------------------- */
 .tool-topbar {

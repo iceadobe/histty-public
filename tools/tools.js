@@ -190,10 +190,12 @@
   }
 
   /* ---- Site navigation + format toggle (injected into every tool page) -- */
+  // Mirrors the site's real header: logo + HISTTY, menu items, archive icon,
+  // delimiter, and theme toggle — so tool pages feel like the rest of histty.in.
   var NAV_ITEMS = [
     { name: "Home", url: "/" },
-    { name: "Blog", url: "/blog/" },
     { name: "Projects", url: "/projects/" },
+    { name: "Blog", url: "/blog/" },
     { name: "Logs", url: "/logs/" },
     { name: "Now", url: "/now/" },
     { name: "Tools", url: "/tools/" }
@@ -211,28 +213,43 @@
       var active = item.url === path || (item.url !== "/" && path.indexOf(item.url) === 0);
       return '<a class="tool-nav-link' + (active ? " is-active" : "") + '" href="' + item.url + '">' + esc(item.name) + "</a>";
     }).join("");
-    var seg = '<div class="tool-seg tool-format-seg" role="group" aria-label="Number format">' +
-      '<button type="button" class="tool-seg-btn" data-format="en-US" title="Global grouping (1,000,000)">Global</button>' +
-      '<button type="button" class="tool-seg-btn" data-format="en-IN" title="Indian grouping (10,00,000 = 1 Cr)">Indian</button>' +
-      "</div>";
+    var archive = '<a class="tool-nav-link tool-nav-icon" href="/archive/" title="Archive" aria-label="Archive">&#128451;</a>';
     return '<nav class="tool-nav" aria-label="Site">' +
       '<div class="tool-nav-inner">' +
-      '<a class="tool-nav-brand" href="/">histty<span>.in</span></a>' +
-      '<div class="tool-nav-links">' + links + "</div>" +
-      seg +
-      "</div></nav>";
+      '<a class="tool-nav-brand" href="/"><img class="tool-nav-logo" src="/images/title.png" alt="HISTTY" width="30" height="30"/>HISTTY</a>' +
+      '<div class="tool-nav-links">' + links + archive +
+      '<span class="tool-nav-delimiter" aria-hidden="true"></span>' +
+      '<button type="button" class="tool-nav-theme" id="toolThemeToggle" title="Toggle theme" aria-label="Toggle theme"></button>' +
+      "</div></div></nav>";
+  }
+
+  function buildFormatSeg() {
+    return '<div class="tool-field tool-format-field">' +
+      '<span class="tool-label">Number format' +
+      '<span class="tool-info">i<span class="tool-info-text">Group large numbers the way you read them — global (1,000,000) or Indian (10,00,000 = 1 Cr).</span></span>' +
+      "</span>" +
+      '<div class="tool-seg tool-format-seg" role="group" aria-label="Number format">' +
+      '<button type="button" class="tool-seg-btn" data-format="en-US" title="Global grouping (1,000,000)">Global</button>' +
+      '<button type="button" class="tool-seg-btn" data-format="en-IN" title="Indian grouping (10,00,000 = 1 Cr)">Indian</button>' +
+      "</div></div>";
   }
 
   function injectNav() {
     if (document.querySelector(".tool-nav")) return;
     var topbar = document.querySelector(".tool-topbar");
-    var html = buildNav();
     if (topbar) {
-      topbar.insertAdjacentHTML("beforebegin", html);
+      topbar.insertAdjacentHTML("beforebegin", buildNav());
     } else {
-      document.body.insertAdjacentHTML("afterbegin", html);
+      document.body.insertAdjacentHTML("afterbegin", buildNav());
     }
-    // Wire the format toggle.
+    // Format toggle lives inside the form card, as the last field.
+    var form = document.querySelector(".tool-col-form");
+    var card = form ? form.querySelector(".tool-card") : null;
+    if (card) {
+      card.insertAdjacentHTML("beforeend", buildFormatSeg());
+    } else if (form) {
+      form.insertAdjacentHTML("beforeend", buildFormatSeg());
+    }
     var seg = document.querySelector(".tool-format-seg");
     if (seg) {
       seg.addEventListener("click", function (ev) {
@@ -242,6 +259,7 @@
     }
     syncFormatUI();
     document.addEventListener("toolformatchange", syncFormatUI);
+    wireThemeToggle();
   }
 
   function syncFormatUI() {
@@ -249,6 +267,29 @@
     document.querySelectorAll(".tool-format-seg [data-format]").forEach(function (btn) {
       btn.classList.toggle("is-active", btn.getAttribute("data-format") === cur);
     });
+  }
+
+  // Cycle auto -> light -> dark, matching the site header's theme switch.
+  function wireThemeToggle() {
+    var btn = document.getElementById("toolThemeToggle");
+    if (!btn) return;
+    var update = function () {
+      var cfg = document.body.getAttribute("cfg-theme") || "dark";
+      var isDark = document.body.getAttribute("theme") !== "light";
+      btn.setAttribute("data-icon", isDark ? "moon" : "sun");
+      btn.setAttribute("data-cfg", cfg);
+    };
+    btn.addEventListener("click", function () {
+      var cfg = document.body.getAttribute("cfg-theme") || "dark";
+      var themes = ["auto", "light", "dark"];
+      var next = themes[(themes.indexOf(cfg) + 1) % themes.length];
+      try { window.localStorage.setItem("theme", next); } catch (e) {}
+      var isDark = next === "dark" || (next === "auto" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+      document.body.setAttribute("theme", isDark ? "dark" : "light");
+      document.body.setAttribute("cfg-theme", next);
+      update();
+    });
+    update();
   }
 
   /* Expose a small global namespace for tool pages. */
