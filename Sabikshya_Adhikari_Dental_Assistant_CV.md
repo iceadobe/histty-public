@@ -1,12 +1,12 @@
 # Sabikshya Adhikari
-**DOH Licensed Dental Assistant | Chairside Support, Infection Control & Patient Care**
+**DHA Licensed Dental Assistant | Chairside Support, Infection Control & Patient Care**
 
-Kapilvastu, Nepal | DHA Licence No. 89399 | NMC Registered | DataFlow Verified — POSITIVE
+Kapilvastu, Nepal | DHA Licence No. TBA | NMC Registered | DataFlow Verified — 29377219
 
 ---
 
 ## Professional Summary
-DOH/HAAD-licensed Dental Assistant with a Bachelor of Dental Surgery (BDS) and hands-on
+DHA-licensed Dental Assistant with a Bachelor of Dental Surgery (BDS) and hands-on
 clinical experience across dental clinic and hospital environments. Skilled in chairside
 assistance, treatment room preparation, patient care coordination, infection control,
 sterilization support, clinical documentation, dental radiography assistance, and EMR-based
@@ -31,14 +31,14 @@ high-quality dental care in line with UAE healthcare standards.
 - Orthodontic Module Change & Wire Change under Supervision
 - Complete Denture & Removable Partial Denture
 - Biopsy & Oral Cancer Surgery Assistance
-- DOH/HAAD Compliance, Safety Reporting and Quality Standards
+- DHA Compliance, Safety Reporting and Quality Standards
 - Team Collaboration, Communication and Time Management
 
 ## Professional Registration
-- **Dental Assistant (DHA) Licence — No. 89399** — Dental Council of Nepal / Department of Health
+- **Dental Assistant (DHA) Licence — TBA** — Dental Council of Nepal / Department of Health
 - **Nepal Medical Council (NMC)** — Registered licence holder, Nepal
-- **DataFlow Verification — POSITIVE** — Case Ref. M014-2610-3264522, issued to Ministry of
-  Higher Education and Scientific Research (MOHESR), Abu Dhabi, UAE, 04 November 2026
+- **DataFlow Verified — 29377219** — issued to Ministry of
+  Higher Education and Scientific Research (MOHESR), Abu Dhabi, UAE
 
 ## Professional Experience
 
@@ -83,7 +83,7 @@ high-quality dental care in line with UAE healthcare standards.
 
 ## Education
 - **Bachelor of Dental Surgery (BDS)** — College of Medical Sciences, Kathmandu University,
-  Nepal | December 2017 – May 2024 (conferred December 2025)
+  Nepal (conferred December 2025)
 - **+2 Science (NEB)** — Paramount Boarding Higher Secondary School, Nayagam, Butwal, Nepal
 - **SLC** — Nepal
 

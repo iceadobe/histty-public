@@ -1,0 +1,450 @@
+/* ==========================================================================
+   histty.in — Shared Tools shell
+   Consistent page shell for every standalone tool under /tools/.
+   Vanilla CSS only. Theme-aware: mirrors the site's body[theme="dark"|"light"].
+   ========================================================================== */
+
+:root {
+  --tool-bg: #161411;
+  --tool-surface: #1e1b16;
+  --tool-surface-elevated: #26221c;
+  --tool-surface-hover: #2e2a23;
+  --tool-border: rgba(232, 224, 212, 0.08);
+  --tool-border-strong: rgba(232, 224, 212, 0.14);
+  --tool-text: #e8e0d4;
+  --tool-text-secondary: #9c9488;
+  --tool-text-tertiary: #6e6660;
+  --tool-accent: #d4a853;
+  --tool-accent-soft: rgba(212, 168, 83, 0.12);
+  --tool-secondary: #5b8db8;
+  --tool-secondary-soft: rgba(91, 141, 184, 0.12);
+  --tool-success: #34d399;
+  --tool-danger: #e0716f;
+  --tool-radius: 12px;
+  --tool-radius-sm: 8px;
+  --tool-font: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --tool-font-mono: "JetBrains Mono", "SF Mono", "Source Code Pro", Menlo, monospace;
+  --tool-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+}
+
+body[theme="light"] {
+  --tool-bg: #f6f4ef;
+  --tool-surface: #ffffff;
+  --tool-surface-elevated: #faf9f6;
+  --tool-surface-hover: #f0eee8;
+  --tool-border: rgba(0, 0, 0, 0.08);
+  --tool-border-strong: rgba(0, 0, 0, 0.14);
+  --tool-text: #1f1f1f;
+  --tool-text-secondary: #55514b;
+  --tool-text-tertiary: #8a847c;
+  --tool-accent: #b8862f;
+  --tool-accent-soft: rgba(184, 134, 47, 0.12);
+  --tool-secondary: #3f6f99;
+  --tool-secondary-soft: rgba(63, 111, 153, 0.12);
+  --tool-success: #1f9d6b;
+  --tool-danger: #c0392b;
+  --tool-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body.tool-page {
+  font-family: var(--tool-font);
+  background: var(--tool-bg);
+  color: var(--tool-text);
+  line-height: 1.5;
+  min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ---- Top bar ---------------------------------------------------------- */
+.tool-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 14px 20px;
+  background: var(--tool-surface);
+  border-bottom: 1px solid var(--tool-border);
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+.tool-topbar .tool-brand { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.tool-topbar h1 { font-size: 18px; font-weight: 700; color: var(--tool-text); letter-spacing: -0.01em; }
+.tool-topbar .tool-sub { font-size: 12.5px; color: var(--tool-text-secondary); }
+.tool-topbar .tool-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+
+.tool-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--tool-secondary);
+  text-decoration: none;
+  padding: 7px 12px;
+  border: 1px solid var(--tool-border-strong);
+  border-radius: var(--tool-radius-sm);
+  background: transparent;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+.tool-back:hover { background: var(--tool-secondary-soft); border-color: var(--tool-secondary); }
+
+/* ---- Layout ----------------------------------------------------------- */
+.tool-layout {
+  display: flex;
+  gap: 20px;
+  max-width: 1160px;
+  margin: 24px auto;
+  padding: 0 20px;
+  align-items: flex-start;
+}
+.tool-col { flex: 1 1 0; min-width: 0; }
+.tool-col-form { flex: 1 1 440px; }
+.tool-col-result { flex: 1 1 460px; }
+
+.tool-card {
+  background: var(--tool-surface);
+  border: 1px solid var(--tool-border);
+  border-radius: var(--tool-radius);
+  padding: 18px 20px;
+  margin-bottom: 18px;
+  box-shadow: var(--tool-shadow);
+}
+.tool-card > h2 {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 1.4px;
+  color: var(--tool-accent);
+  border-bottom: 1px solid var(--tool-border);
+  padding-bottom: 6px;
+  margin-bottom: 14px;
+  font-weight: 700;
+}
+
+/* ---- Form controls ---------------------------------------------------- */
+.tool-field { margin-bottom: 14px; }
+.tool-field:last-child { margin-bottom: 0; }
+
+.tool-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--tool-text-secondary);
+  margin-bottom: 5px;
+}
+
+.tool-input,
+.tool-select,
+.tool-textarea {
+  width: 100%;
+  font: inherit;
+  font-size: 14px;
+  padding: 9px 11px;
+  color: var(--tool-text);
+  background: var(--tool-surface-elevated);
+  border: 1px solid var(--tool-border-strong);
+  border-radius: var(--tool-radius-sm);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.tool-input:focus,
+.tool-select:focus,
+.tool-textarea:focus {
+  outline: none;
+  border-color: var(--tool-accent);
+  box-shadow: 0 0 0 3px var(--tool-accent-soft);
+}
+.tool-textarea { resize: vertical; min-height: 96px; font-family: var(--tool-font-mono); font-size: 13px; }
+.tool-select { cursor: pointer; }
+
+.tool-row { display: flex; gap: 12px; }
+.tool-row > .tool-field { flex: 1 1 0; min-width: 0; }
+
+.tool-radio-group { display: flex; flex-wrap: wrap; gap: 10px; }
+.tool-radio {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--tool-text);
+  padding: 8px 12px;
+  border: 1px solid var(--tool-border-strong);
+  border-radius: var(--tool-radius-sm);
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+.tool-radio:hover { background: var(--tool-surface-hover); }
+.tool-radio input { accent-color: var(--tool-accent); cursor: pointer; }
+.tool-radio:has(input:checked) { border-color: var(--tool-accent); background: var(--tool-accent-soft); }
+
+.tool-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  color: var(--tool-text);
+  cursor: pointer;
+}
+.tool-check input { accent-color: var(--tool-accent); width: 15px; height: 15px; cursor: pointer; }
+
+/* ---- Buttons ---------------------------------------------------------- */
+.tool-btn {
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  border-radius: var(--tool-radius-sm);
+  padding: 9px 16px;
+  cursor: pointer;
+  border: 1px solid var(--tool-accent);
+  background: var(--tool-accent);
+  color: #161411;
+  transition: filter 0.15s ease, transform 0.05s ease;
+}
+.tool-btn:hover { filter: brightness(1.08); }
+.tool-btn:active { transform: translateY(1px); }
+.tool-btn--ghost { background: transparent; color: var(--tool-accent); }
+.tool-btn--ghost:hover { background: var(--tool-accent-soft); }
+.tool-btn--secondary { background: transparent; color: var(--tool-secondary); border-color: var(--tool-secondary); }
+.tool-btn--secondary:hover { background: var(--tool-secondary-soft); }
+.tool-btn--block { width: 100%; }
+
+/* ---- Results ---------------------------------------------------------- */
+.tool-result {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--tool-border);
+}
+.tool-result:last-child { border-bottom: none; }
+.tool-result-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--tool-text-secondary);
+}
+.tool-result-value {
+  font-family: var(--tool-font-mono);
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--tool-text);
+  text-align: right;
+  word-break: break-word;
+}
+.tool-result-value.is-empty { color: var(--tool-text-tertiary); font-weight: 500; }
+.tool-result-value .tool-unit { font-size: 12px; color: var(--tool-text-tertiary); font-weight: 500; margin-left: 3px; }
+
+.tool-badge {
+  display: inline-block;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 999px;
+  letter-spacing: 0.02em;
+}
+.tool-badge--neutral { background: var(--tool-surface-hover); color: var(--tool-text-secondary); }
+.tool-badge--good { background: rgba(52, 211, 153, 0.14); color: var(--tool-success); }
+.tool-badge--warn { background: rgba(212, 168, 83, 0.16); color: var(--tool-accent); }
+.tool-badge--bad { background: rgba(224, 113, 111, 0.16); color: var(--tool-danger); }
+
+.tool-hint { font-size: 12px; color: var(--tool-text-tertiary); margin-top: 8px; line-height: 1.5; }
+
+/* ---- Tables (repayment plan etc.) ------------------------------------- */
+.tool-table-wrap { overflow-x: auto; margin-top: 12px; -webkit-overflow-scrolling: touch; }
+.tool-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.tool-table th,
+.tool-table td { text-align: right; padding: 7px 10px; border-bottom: 1px solid var(--tool-border); white-space: nowrap; }
+.tool-table th:first-child,
+.tool-table td:first-child { text-align: left; }
+.tool-table thead th {
+  font-size: 10.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--tool-text-tertiary);
+  font-weight: 700;
+  border-bottom: 1px solid var(--tool-border-strong);
+}
+.tool-table tbody tr:hover { background: var(--tool-surface-hover); }
+.tool-table tbody tr:last-child td { border-bottom: none; }
+.tool-table tfoot td { font-weight: 700; border-top: 1px solid var(--tool-border-strong); border-bottom: none; }
+
+/* ---- Expandable repayment plan ---------------------------------------- */
+.tool-plan-toolbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
+.tool-plan-legend { font-size: 11.5px; color: var(--tool-text-tertiary); }
+.tool-plan .plan-year { cursor: pointer; }
+.tool-plan .plan-year td { font-weight: 600; }
+.tool-plan .plan-year:hover td { background: var(--tool-surface-hover); }
+.tool-plan .plan-year-cell { white-space: nowrap; }
+.tool-plan .plan-caret { display: inline-block; margin-right: 6px; color: var(--tool-text-tertiary); transition: transform 0.15s ease; }
+.tool-plan .plan-year.is-open .plan-caret { transform: rotate(90deg); color: var(--tool-accent); }
+.tool-plan .plan-year-emi { font-size: 11px; font-weight: 500; color: var(--tool-text-tertiary); margin-left: 6px; }
+.tool-plan .plan-months { display: none; }
+.tool-plan .plan-months.is-open { display: table-row; }
+.tool-plan .plan-months > td { padding: 0 10px 10px 10px; background: var(--tool-surface-elevated); }
+.tool-plan .tool-table--sub { font-size: 11.5px; margin-top: 6px; }
+.tool-plan .tool-table--sub td { padding: 5px 10px; border-bottom: 1px solid var(--tool-border); }
+.tool-plan .tool-table--sub tbody tr:last-child td { border-bottom: none; }
+
+/* ---- Inline info tooltip (shared component) --------------------------- */
+.tool-info {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  flex: 0 0 auto;
+  font-size: 10px;
+  font-weight: 700;
+  font-style: normal;
+  line-height: 1;
+  color: var(--tool-text-tertiary);
+  background: var(--tool-surface-hover);
+  border: 1px solid var(--tool-border-strong);
+  border-radius: 50%;
+  cursor: help;
+  padding: 0;
+  transition: color 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+}
+.tool-info:hover,
+.tool-info:focus-visible {
+  color: var(--tool-accent);
+  border-color: var(--tool-accent);
+  background: var(--tool-accent-soft);
+  outline: none;
+}
+.tool-info .tool-info-text {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%) translateY(4px);
+  width: max-content;
+  max-width: 240px;
+  padding: 8px 11px;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.45;
+  font-style: normal;
+  color: var(--tool-text);
+  text-align: left;
+  background: var(--tool-surface-elevated);
+  border: 1px solid var(--tool-border-strong);
+  border-radius: var(--tool-radius-sm);
+  box-shadow: var(--tool-shadow);
+  display: none;
+  opacity: 0;
+  pointer-events: none;
+  z-index: 20;
+}
+.tool-info .tool-info-text::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  border: 5px solid transparent;
+  border-top-color: var(--tool-surface-elevated);
+}
+.tool-info:hover .tool-info-text,
+.tool-info:focus .tool-info-text,
+.tool-info:focus-visible .tool-info-text,
+.tool-info.is-open .tool-info-text {
+  display: block;
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+/* Keep tooltips inside the viewport near the right edge */
+.tool-info.tool-info--left .tool-info-text { left: auto; right: 0; transform: translateY(4px); }
+.tool-info.tool-info--left:hover .tool-info-text,
+.tool-info.tool-info--left:focus .tool-info-text { transform: translateY(0); }
+.tool-info.tool-info--left .tool-info-text::after { left: auto; right: 8px; transform: none; }
+
+/* ---- Copy affordance -------------------------------------------------- */
+.tool-copy {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--tool-secondary);
+  background: transparent;
+  border: 1px solid var(--tool-border-strong);
+  border-radius: 6px;
+  padding: 3px 8px;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+.tool-copy:hover { background: var(--tool-secondary-soft); }
+.tool-copy.is-done { color: var(--tool-success); border-color: var(--tool-success); }
+
+/* ---- Output blocks ---------------------------------------------------- */
+.tool-output {
+  font-family: var(--tool-font-mono);
+  font-size: 13px;
+  line-height: 1.6;
+  padding: 12px 14px;
+  background: var(--tool-surface-elevated);
+  border: 1px solid var(--tool-border);
+  border-radius: var(--tool-radius-sm);
+  word-break: break-word;
+  white-space: pre-wrap;
+  min-height: 44px;
+}
+
+/* ---- Color swatch ----------------------------------------------------- */
+.tool-swatch {
+  width: 100%;
+  height: 64px;
+  border-radius: var(--tool-radius-sm);
+  border: 1px solid var(--tool-border-strong);
+  margin-bottom: 14px;
+  transition: background 0.1s ease;
+}
+
+/* ---- Password strength meter ------------------------------------------ */
+.tool-meter { display: flex; gap: 5px; margin-top: 10px; }
+.tool-meter span { flex: 1; height: 5px; border-radius: 3px; background: var(--tool-surface-hover); transition: background 0.2s ease; }
+.tool-meter span.on-weak { background: var(--tool-danger); }
+.tool-meter span.on-fair { background: var(--tool-accent); }
+.tool-meter span.on-good { background: var(--tool-success); }
+
+/* ---- Responsive ------------------------------------------------------- */
+@media (max-width: 900px) {
+  .tool-layout { flex-direction: column; gap: 16px; margin: 16px auto; padding: 0 14px; }
+  .tool-col-form, .tool-col-result { flex: 1 1 auto; width: 100%; }
+}
+@media (max-width: 560px) {
+  .tool-topbar { padding: 12px 14px; }
+  .tool-topbar h1 { font-size: 16px; }
+  .tool-actions { width: 100%; }
+  .tool-actions .tool-btn, .tool-actions .tool-back { flex: 1 1 auto; justify-content: center; }
+  .tool-row { flex-direction: column; gap: 0; }
+  .tool-card { padding: 15px 15px; }
+  .tool-result-value { font-size: 16px; }
+  /* Keep tooltip bubbles inside the viewport so they cannot widen the page */
+  .tool-info .tool-info-text {
+    max-width: calc(100vw - 28px);
+    left: 0;
+    transform: none;
+  }
+  .tool-info .tool-info-text::after { left: 8px; transform: none; }
+  .tool-info.tool-info--left .tool-info-text { left: auto; right: 0; }
+  .tool-info:hover .tool-info-text,
+  .tool-info:focus .tool-info-text,
+  .tool-info:focus-visible .tool-info-text,
+  .tool-info.is-open .tool-info-text { transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; }
+}

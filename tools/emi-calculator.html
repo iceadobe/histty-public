@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>EMI / Loan Calculator | histty.in</title>
+<meta name="description" content="Monthly EMI, total interest, and a year-by-year repayment plan with step-up or extra-EMI options. Runs entirely in your browser."/>
+<link rel="stylesheet" href="/tools/tools.css"/>
+</head>
+<body class="tool-page">
+<div class="tool-topbar">
+  <div class="tool-brand">
+    <h1>EMI / Loan Calculator</h1>
+    <div class="sub">Monthly instalment, total interest, and a year-by-year repayment plan.</div>
+  </div>
+  <div class="tool-actions">
+    <a class="tool-back" href="/tools/">&larr; All tools</a>
+  </div>
+</div>
+
+<div class="tool-layout">
+  <div class="tool-col tool-col-form">
+    <div class="tool-card">
+      <h2>Loan details</h2>
+      <div class="tool-field">
+        <label class="tool-label" for="loan">Loan amount
+          <span class="tool-info">i<span class="tool-info-text">The full amount you borrow — the principal.</span></span>
+        </label>
+        <input class="tool-input" id="loan" type="number" inputmode="decimal" min="0" step="any" value="1000000"/>
+      </div>
+      <div class="tool-row">
+        <div class="tool-field">
+          <label class="tool-label" for="rate">Annual interest rate (%)
+            <span class="tool-info">i<span class="tool-info-text">The yearly rate charged on the outstanding balance.</span></span>
+          </label>
+          <input class="tool-input" id="rate" type="number" inputmode="decimal" min="0" step="any" value="8"/>
+        </div>
+        <div class="tool-field">
+          <label class="tool-label" for="tenure">Tenure (years)
+            <span class="tool-info">i<span class="tool-info-text">How long you agree to repay the loan over.</span></span>
+          </label>
+          <input class="tool-input" id="tenure" type="number" inputmode="numeric" min="1" step="1" value="20"/>
+        </div>
+      </div>
+    </div>
+
+    <div class="tool-card">
+      <h2>Repayment strategy</h2>
+      <div class="tool-field">
+        <label class="tool-label" for="mode">Mode
+          <span class="tool-info tool-info--left">i<span class="tool-info-text">How the instalment changes over time. "Step-up" raises the EMI each year; "Extra EMIs" adds bonus payments each year.</span></span>
+        </label>
+        <select class="tool-select" id="mode">
+          <option value="flat" selected>Flat EMI (no strategy)</option>
+          <option value="stepup">Step-up EMI (% increase per year)</option>
+          <option value="extra">Extra EMIs per year</option>
+        </select>
+      </div>
+      <div class="tool-field" id="stepupField" hidden>
+        <label class="tool-label" for="stepup">Step-up per year (%)
+          <span class="tool-info">i<span class="tool-info-text">Each year's instalment is this percent higher than the previous year's. Useful when your income is expected to grow.</span></span>
+        </label>
+        <input class="tool-input" id="stepup" type="number" inputmode="decimal" min="0" step="any" value="10"/>
+      </div>
+      <div class="tool-field" id="extraField" hidden>
+        <label class="tool-label" for="extra">Extra EMIs per year
+          <span class="tool-info">i<span class="tool-info-text">Bonus full instalments paid each year, applied straight to the principal. Shortens the loan and cuts interest.</span></span>
+        </label>
+        <input class="tool-input" id="extra" type="number" inputmode="numeric" min="0" step="1" value="1"/>
+      </div>
+      <div class="tool-hint">Both strategies start from the standard flat EMI, so the flat result is always the baseline.</div>
+    </div>
+  </div>
+
+  <div class="tool-col tool-col-result">
+    <div class="tool-card">
+      <h2>Summary</h2>
+      <div class="tool-result">
+        <span class="tool-result-label">Monthly EMI
+          <span class="tool-info">i<span class="tool-info-text">The standard instalment if you pay a fixed amount every month.</span></span>
+        </span>
+        <span class="tool-result-value" id="emi">—</span>
+      </div>
+      <div class="tool-result">
+        <span class="tool-result-label">Total interest
+          <span class="tool-info">i<span class="tool-info-text">Everything you pay the lender beyond the amount you borrowed.</span></span>
+        </span>
+        <span class="tool-result-value" id="totalInterest">—</span>
+      </div>
+      <div class="tool-result">
+        <span class="tool-result-label">Total payment
+          <span class="tool-info">i<span class="tool-info-text">Principal plus all interest — the true cost of the loan.</span></span>
+        </span>
+        <span class="tool-result-value" id="totalPayment">—</span>
+      </div>
+      <div class="tool-result">
+        <span class="tool-result-label">Effective tenure
+          <span class="tool-info">i<span class="tool-info-text">How long repayment actually takes with your chosen strategy.</span></span>
+        </span>
+        <span class="tool-result-value" id="tenureOut">—</span>
+      </div>
+    </div>
+
+    <div class="tool-card">
+      <h2>Repayment plan</h2>
+      <div class="tool-plan-toolbar">
+        <button class="tool-btn tool-btn--ghost" id="expandAllBtn" type="button">Expand all months</button>
+        <span class="tool-plan-legend">Click a year to see its monthly breakdown.</span>
+      </div>
+      <div class="tool-table-wrap">
+        <table class="tool-table tool-plan" id="plan">
+          <thead>
+            <tr>
+              <th>Period</th>
+              <th>Payment</th>
+              <th>Interest</th>
+              <th>Principal</th>
+              <th>Balance</th>
+            </tr>
+          </thead>
+          <tbody id="planBody"></tbody>
+          <tfoot id="planFoot"></tfoot>
+        </table>
+      </div>
+      <div class="tool-hint" id="planNote"></div>
+    </div>
+  </div>
+</div>
+
+<script src="/tools/tools.js"></script>
+<script>
+"use strict";
+(function () {
+  var T = window.ToolKit;
+  var loanEl = T.qs("#loan"), rateEl = T.qs("#rate"), tenureEl = T.qs("#tenure");
+  var modeEl = T.qs("#mode"), stepupEl = T.qs("#stepup"), extraEl = T.qs("#extra");
+  var stepupField = T.qs("#stepupField"), extraField = T.qs("#extraField");
+  var emiEl = T.qs("#emi"), tiEl = T.qs("#totalInterest"), tpEl = T.qs("#totalPayment"), tenEl = T.qs("#tenureOut");
+  var planBody = T.qs("#planBody"), planFoot = T.qs("#planFoot"), planNote = T.qs("#planNote");
+  var expandAllBtn = T.qs("#expandAllBtn");
+  var allExpanded = false;
+
+  var MAX_MONTHS = 1200; // safety cap so a bad EMI can never spin the loop
+
+  function flatEmi(p, i, months) {
+    if (i === 0) return p / months;
+    var f = Math.pow(1 + i, months);
+    return p * i * f / (f - 1);
+  }
+
+  function compute() {
+    var p = T.num(loanEl), r = T.num(rateEl), yrs = T.num(tenureEl);
+    var mode = modeEl.value;
+    var stepup = mode === "stepup" ? T.num(stepupEl) : 0;
+    var extra = mode === "extra" ? T.num(extraEl) : 0;
+
+    if (!isFinite(p) || !isFinite(r) || !isFinite(yrs) || p <= 0 || r < 0 || yrs < 1) {
+      T.set(emiEl, "—"); T.set(tiEl, "—"); T.set(tpEl, "—"); T.set(tenEl, "—");
+      planBody.innerHTML = ""; planFoot.innerHTML = ""; planNote.textContent = "";
+      return;
+    }
+
+    var months = Math.round(yrs * 12);
+    var i = r / 100 / 12;
+    var base = flatEmi(p, i, months);
+    T.set(emiEl, T.fmt(base, 0));
+
+    if (i > 0 && base <= p * i) {
+      planBody.innerHTML = ""; planFoot.innerHTML = "";
+      planNote.textContent = "The instalment does not cover the monthly interest — the loan would never be repaid.";
+      T.set(tiEl, "—"); T.set(tpEl, "—"); T.set(tenEl, "—");
+      return;
+    }
+
+    var balance = p;
+    var emi = base;
+    var totalInterest = 0, totalPaid = 0, month = 0;
+    var years = [];
+    var stepPct = isFinite(stepup) && stepup > 0 ? stepup / 100 : 0;
+    var extraCount = isFinite(extra) && extra > 0 ? Math.floor(extra) : 0;
+
+    for (var year = 1; year <= Math.ceil(months / 12) && balance > 0.005; year++) {
+      if (month >= MAX_MONTHS) break;
+      if (mode === "stepup" && year > 1) emi = emi * (1 + stepPct);
+
+      var yInterest = 0, yPrincipal = 0, yExtra = 0;
+      var monthsInYear = [];
+
+      for (var m = 0; m < 12 && balance > 0.005; m++) {
+        var interest = balance * i;
+        var principalPaid = Math.min(emi - interest, balance);
+        if (principalPaid < 0) principalPaid = 0;
+        balance -= principalPaid;
+        month++;
+        monthsInYear.push({
+          month: month,
+          payment: interest + principalPaid,
+          interest: interest,
+          principal: principalPaid,
+          balance: Math.max(balance, 0)
+        });
+        yInterest += interest;
+        yPrincipal += principalPaid;
+        if (month >= MAX_MONTHS) break;
+      }
+
+      // Extra EMIs: N bonus payments applied ONCE per year (at year end),
+      // straight to principal — NOT every month.
+      if (mode === "extra" && extraCount > 0) {
+        for (var e = 0; e < extraCount && balance > 0.005; e++) {
+          var bonus = Math.min(emi, balance);
+          balance -= bonus;
+          yExtra += bonus;
+          monthsInYear.push({
+            month: month,
+            payment: bonus,
+            interest: 0,
+            principal: bonus,
+            balance: Math.max(balance, 0),
+            extra: true
+          });
+        }
+      }
+
+      totalInterest += yInterest;
+      totalPaid += yInterest + yPrincipal + yExtra;
+      years.push({
+        year: year,
+        emi: emi,
+        interest: yInterest,
+        principal: yPrincipal + yExtra,
+        balance: Math.max(balance, 0),
+        months: monthsInYear
+      });
+    }
+
+    T.set(tiEl, T.fmt(totalInterest, 0));
+    T.set(tpEl, T.fmt(totalPaid, 0));
+    T.set(tenEl, T.fmt(month / 12, 1) + " yr");
+
+    renderPlan(years, p);
+
+    if (mode === "flat") {
+      planNote.textContent = "Fixed instalment every month for " + yrs + " years.";
+    } else if (mode === "stepup") {
+      planNote.textContent = "Instalment rises " + T.fmt(stepPct * 100, 0) +
+        "% each year, repaying the loan " + T.fmt(yrs - month / 12, 1) + " years early.";
+    } else {
+      planNote.textContent = extraCount + " extra instalment" + (extraCount === 1 ? "" : "s") +
+        " per year applied to principal — " + T.fmt(yrs - month / 12, 1) + " years shorter than the flat plan.";
+    }
+  }
+
+  function renderPlan(years, principal) {
+    var html = "";
+    for (var k = 0; k < years.length; k++) {
+      var y = years[k];
+      var open = allExpanded ? " is-open" : "";
+      html += '<tr class="plan-year" data-year="' + k + '" tabindex="0" role="button" aria-expanded="' + (allExpanded ? "true" : "false") + '">' +
+              '<td class="plan-year-cell"><span class="plan-caret">▸</span> Year ' + y.year +
+              ' <span class="plan-year-emi">EMI ' + T.fmt(y.emi, 0) + "</span></td>" +
+              "<td>" + T.fmt(y.interest + y.principal, 0) + "</td>" +
+              "<td>" + T.fmt(y.interest, 0) + "</td>" +
+              "<td>" + T.fmt(y.principal, 0) + "</td>" +
+              "<td>" + T.fmt(y.balance, 0) + "</td></tr>";
+      html += '<tr class="plan-months' + open + '" data-parent="' + k + '"><td colspan="5">' +
+              '<table class="tool-table tool-table--sub"><tbody>';
+      for (var m = 0; m < y.months.length; m++) {
+        var mo = y.months[m];
+        var label = mo.extra ? "Extra EMI" : "Month " + mo.month;
+        html += "<tr><td>" + label + "</td><td>" + T.fmt(mo.payment, 0) +
+                "</td><td>" + T.fmt(mo.interest, 0) +
+                "</td><td>" + T.fmt(mo.principal, 0) +
+                "</td><td>" + T.fmt(mo.balance, 0) + "</td></tr>";
+      }
+      html += "</tbody></table></td></tr>";
+    }
+    planBody.innerHTML = html;
+    planFoot.innerHTML = '<tr><td>Total</td><td>' + T.fmt(years.reduce(function (a, y) { return a + y.interest + y.principal; }, 0), 0) +
+                         "</td><td>" + T.fmt(years.reduce(function (a, y) { return a + y.interest; }, 0), 0) +
+                         "</td><td>" + T.fmt(principal, 0) + "</td><td>0</td></tr>";
+    wirePlan();
+  }
+
+  function wirePlan() {
+    T.qsa(".plan-year", planBody).forEach(function (row) {
+      function toggle() {
+        var idx = row.getAttribute("data-year");
+        var sub = planBody.querySelector('.plan-months[data-parent="' + idx + '"]');
+        var open = sub.classList.toggle("is-open");
+        row.classList.toggle("is-open", open);
+        row.setAttribute("aria-expanded", open ? "true" : "false");
+      }
+      row.addEventListener("click", toggle);
+      row.addEventListener("keydown", function (ev) {
+        if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); toggle(); }
+      });
+    });
+  }
+
+  expandAllBtn.addEventListener("click", function () {
+    allExpanded = !allExpanded;
+    expandAllBtn.textContent = allExpanded ? "Collapse all months" : "Expand all months";
+    T.qsa(".plan-months", planBody).forEach(function (sub) { sub.classList.toggle("is-open", allExpanded); });
+    T.qsa(".plan-year", planBody).forEach(function (row) {
+      row.classList.toggle("is-open", allExpanded);
+      row.setAttribute("aria-expanded", allExpanded ? "true" : "false");
+    });
+  });
+
+  function syncMode() {
+    var mode = modeEl.value;
+    stepupField.hidden = mode !== "stepup";
+    extraField.hidden = mode !== "extra";
+    compute();
+  }
+
+  modeEl.addEventListener("change", syncMode);
+  T.live([loanEl, rateEl, tenureEl, stepupEl, extraEl], compute);
+  syncMode();
+})();
+</script>
+</body>
+</html>

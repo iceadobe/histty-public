@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Interest Calculator | histty.in</title>
+<meta name="description" content="Compound interest and recurring monthly deposits, with a year-by-year growth breakdown. Runs entirely in your browser."/>
+<link rel="stylesheet" href="/tools/tools.css"/>
+</head>
+<body class="tool-page">
+<div class="tool-topbar">
+  <div class="tool-brand">
+    <h1>Interest Calculator</h1>
+    <div class="sub">Compound interest and recurring deposits, with a year-by-year breakdown.</div>
+  </div>
+  <div class="tool-actions">
+    <a class="tool-back" href="/tools/">&larr; All tools</a>
+  </div>
+</div>
+
+<div class="tool-layout">
+  <div class="tool-col tool-col-form">
+    <div class="tool-card">
+      <h2>Deposit details</h2>
+      <div class="tool-field">
+        <label class="tool-label" for="mode">Deposit type
+          <span class="tool-info">i<span class="tool-info-text">A one-time lump sum, or a fixed amount added every month (a systematic investment plan).</span></span>
+        </label>
+        <select class="tool-select" id="mode">
+          <option value="lump" selected>One-time deposit</option>
+          <option value="monthly">Monthly deposits (SIP)</option>
+        </select>
+      </div>
+      <div class="tool-field" id="principalField">
+        <label class="tool-label" for="principal">Principal
+          <span class="tool-info">i<span class="tool-info-text">The starting amount you deposit once.</span></span>
+        </label>
+        <input class="tool-input" id="principal" type="number" inputmode="decimal" min="0" step="any" value="1000"/>
+      </div>
+      <div class="tool-field" id="monthlyField" hidden>
+        <label class="tool-label" for="monthly">Monthly deposit
+          <span class="tool-info">i<span class="tool-info-text">The fixed amount you add every month.</span></span>
+        </label>
+        <input class="tool-input" id="monthly" type="number" inputmode="decimal" min="0" step="any" value="5000"/>
+      </div>
+      <div class="tool-row">
+        <div class="tool-field">
+          <label class="tool-label" for="rate">Annual rate (%)
+            <span class="tool-info">i<span class="tool-info-text">The yearly interest rate, in percent.</span></span>
+          </label>
+          <input class="tool-input" id="rate" type="number" inputmode="decimal" min="0" step="any" value="5"/>
+        </div>
+        <div class="tool-field">
+          <label class="tool-label" for="years">Time (years)
+            <span class="tool-info">i<span class="tool-info-text">How long the money stays invested.</span></span>
+          </label>
+          <input class="tool-input" id="years" type="number" inputmode="numeric" min="1" max="100" step="1" value="10"/>
+        </div>
+      </div>
+      <div class="tool-field" id="freqField">
+        <label class="tool-label" for="freq">Compounding frequency
+          <span class="tool-info tool-info--left">i<span class="tool-info-text">How often interest is added to the balance. More frequent compounding grows money slightly faster.</span></span>
+        </label>
+        <select class="tool-select" id="freq">
+          <option value="1" selected>Annually</option>
+          <option value="2">Semi-annually</option>
+          <option value="4">Quarterly</option>
+          <option value="12">Monthly</option>
+          <option value="365">Daily</option>
+        </select>
+      </div>
+      <div class="tool-field" id="timingField" hidden>
+        <label class="tool-label" for="timing">Deposit timing
+          <span class="tool-info">i<span class="tool-info-text">Whether each month's deposit is added at the start (earns interest that month) or the end of the month.</span></span>
+        </label>
+        <select class="tool-select" id="timing">
+          <option value="begin" selected>Start of month</option>
+          <option value="end">End of month</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <div class="tool-col tool-col-result">
+    <div class="tool-card">
+      <h2>Results</h2>
+      <div class="tool-result">
+        <span class="tool-result-label">Total invested
+          <span class="tool-info">i<span class="tool-info-text">All the money you put in — the lump sum, or every monthly deposit added together.</span></span>
+        </span>
+        <span class="tool-result-value" id="invested">—</span>
+      </div>
+      <div class="tool-result">
+        <span class="tool-result-label">Interest earned
+          <span class="tool-info">i<span class="tool-info-text">Interest on interest — what your money grew by beyond what you deposited.</span></span>
+        </span>
+        <span class="tool-result-value" id="interest">—</span>
+      </div>
+      <div class="tool-result">
+        <span class="tool-result-label">Final amount
+          <span class="tool-info">i<span class="tool-info-text">Total invested plus all interest — what you end up with.</span></span>
+        </span>
+        <span class="tool-result-value" id="final">—</span>
+      </div>
+      <div class="tool-result" id="simpleRow">
+        <span class="tool-result-label">Simple interest (comparison)
+          <span class="tool-info">i<span class="tool-info-text">Interest earned only on the original principal — shown so you can see what compounding adds.</span></span>
+        </span>
+        <span class="tool-result-value" id="simple">—</span>
+      </div>
+    </div>
+
+    <div class="tool-card">
+      <div class="tool-plan-toolbar">
+        <h2 style="margin: 0;">Growth breakdown</h2>
+        <button class="tool-btn tool-btn--ghost" id="expandAllBtn" type="button">Expand all months</button>
+      </div>
+      <div class="tool-plan-legend">Click a year to see its deposits, interest, and running balance.</div>
+      <div class="tool-table-wrap">
+        <table class="tool-table tool-plan">
+          <thead>
+            <tr><th>Period</th><th>Deposits</th><th>Interest</th><th>Balance</th></tr>
+          </thead>
+          <tbody id="planBody"></tbody>
+          <tfoot id="planFoot"></tfoot>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="/tools/tools.js"></script>
+<script>
+"use strict";
+(function () {
+  var T = window.ToolKit;
+  var modeEl = T.qs("#mode"), principal = T.qs("#principal"), monthly = T.qs("#monthly");
+  var rate = T.qs("#rate"), years = T.qs("#years"), freq = T.qs("#freq"), timing = T.qs("#timing");
+  var principalField = T.qs("#principalField"), monthlyField = T.qs("#monthlyField");
+  var freqField = T.qs("#freqField"), timingField = T.qs("#timingField"), simpleRow = T.qs("#simpleRow");
+  var investedEl = T.qs("#invested"), interestEl = T.qs("#interest"), finalEl = T.qs("#final"), simpleEl = T.qs("#simple");
+  var planBody = T.qs("#planBody"), planFoot = T.qs("#planFoot"), expandAllBtn = T.qs("#expandAllBtn");
+  var allExpanded = false;
+
+  function clear() {
+    T.set(investedEl, "—"); T.set(interestEl, "—"); T.set(finalEl, "—"); T.set(simpleEl, "—");
+    planBody.innerHTML = ""; planFoot.innerHTML = "";
+  }
+
+  function compute() {
+    var isMonthly = modeEl.value === "monthly";
+    var r = T.num(rate), t = T.num(years);
+    var n = parseFloat(freq.value);
+    if (!isFinite(r) || !isFinite(t) || r < 0 || t < 1 || t > 100 || !isFinite(n) || n < 1) { clear(); return; }
+
+    var balance = 0, invested = 0, interest = 0;
+    var yearsArr = [];
+    var simple = 0;
+
+    if (isMonthly) {
+      var c = T.num(monthly);
+      if (!isFinite(c) || c < 0) { clear(); return; }
+      var i = r / 100 / 12;
+      var months = Math.round(t * 12);
+      var begin = timing.value === "begin";
+      var y = { year: 1, deposit: 0, interest: 0, balance: 0, months: [] };
+      for (var m = 1; m <= months; m++) {
+        var dep = 0, int = 0;
+        if (begin) { dep = c; invested += c; balance += c; }
+        int = balance * i;
+        interest += int;
+        balance += int;
+        if (!begin) { dep = c; invested += c; balance += c; }
+        y.deposit += dep; y.interest += int;
+        y.months.push({ month: m, deposit: dep, interest: int, balance: balance });
+        if (m % 12 === 0 || m === months) {
+          y.balance = balance;
+          yearsArr.push(y);
+          if (m < months) y = { year: y.year + 1, deposit: 0, interest: 0, balance: 0, months: [] };
+        }
+      }
+      simple = invested * (r / 100) * (t / 2);
+      simpleRow.hidden = true;
+    } else {
+      var p = T.num(principal);
+      if (!isFinite(p) || p < 0) { clear(); return; }
+      balance = p; invested = p;
+      var periods = Math.round(n * t);
+      var pr = r / 100 / n;
+      var yy = { year: 1, deposit: p, interest: 0, balance: 0, months: [] };
+      for (var k = 1; k <= periods; k++) {
+        var it = balance * pr;
+        interest += it;
+        balance += it;
+        yy.interest += it;
+        yy.months.push({ month: k, deposit: 0, interest: it, balance: balance });
+        if (k % n === 0 || k === periods) {
+          yy.balance = balance;
+          yearsArr.push(yy);
+          if (k < periods) yy = { year: yy.year + 1, deposit: 0, interest: 0, balance: 0, months: [] };
+        }
+      }
+      simple = p * (r / 100) * t;
+      simpleRow.hidden = false;
+      T.set(simpleEl, T.fmt(simple, 2));
+    }
+
+    var finalAmt = invested + interest;
+    T.set(investedEl, T.fmt(invested, 2));
+    T.set(interestEl, T.fmt(interest, 2));
+    T.set(finalEl, T.fmt(finalAmt, 2));
+    renderPlan(yearsArr, invested, interest);
+  }
+
+  function renderPlan(yearsArr, invested, interest) {
+    var html = "";
+    for (var k = 0; k < yearsArr.length; k++) {
+      var y = yearsArr[k];
+      var open = allExpanded ? " is-open" : "";
+      html += '<tr class="plan-year" data-year="' + k + '" tabindex="0" role="button" aria-expanded="' + (allExpanded ? "true" : "false") + '">' +
+              '<td class="plan-year-cell"><span class="plan-caret">▸</span> Year ' + y.year + "</td>" +
+              "<td>" + T.fmt(y.deposit, 0) + "</td>" +
+              "<td>" + T.fmt(y.interest, 0) + "</td>" +
+              "<td>" + T.fmt(y.balance, 0) + "</td></tr>";
+      html += '<tr class="plan-months' + open + '" data-parent="' + k + '"><td colspan="4">' +
+              '<table class="tool-table tool-table--sub"><tbody>';
+      for (var m = 0; m < y.months.length; m++) {
+        var mo = y.months[m];
+        var label = modeEl.value === "monthly" ? "Month " + mo.month : "Period " + mo.month;
+        html += "<tr><td>" + label + "</td><td>" + T.fmt(mo.deposit, 0) +
+                "</td><td>" + T.fmt(mo.interest, 0) +
+                "</td><td>" + T.fmt(mo.balance, 0) + "</td></tr>";
+      }
+      html += "</tbody></table></td></tr>";
+    }
+    planBody.innerHTML = html;
+    planFoot.innerHTML = "<tr><td>Total</td><td>" + T.fmt(invested, 0) + "</td><td>" +
+                         T.fmt(interest, 0) + "</td><td>" + T.fmt(invested + interest, 0) + "</td></tr>";
+    wirePlan();
+  }
+
+  function wirePlan() {
+    T.qsa(".plan-year", planBody).forEach(function (row) {
+      function toggle() {
+        var idx = row.getAttribute("data-year");
+        var sub = planBody.querySelector('.plan-months[data-parent="' + idx + '"]');
+        var open = sub.classList.toggle("is-open");
+        row.classList.toggle("is-open", open);
+        row.setAttribute("aria-expanded", open ? "true" : "false");
+      }
+      row.addEventListener("click", toggle);
+      row.addEventListener("keydown", function (ev) {
+        if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); toggle(); }
+      });
+    });
+  }
+
+  expandAllBtn.addEventListener("click", function () {
+    allExpanded = !allExpanded;
+    expandAllBtn.textContent = allExpanded ? "Collapse all months" : "Expand all months";
+    T.qsa(".plan-months", planBody).forEach(function (sub) { sub.classList.toggle("is-open", allExpanded); });
+    T.qsa(".plan-year", planBody).forEach(function (row) {
+      row.classList.toggle("is-open", allExpanded);
+      row.setAttribute("aria-expanded", allExpanded ? "true" : "false");
+    });
+  });
+
+  function syncMode() {
+    var isMonthly = modeEl.value === "monthly";
+    principalField.hidden = isMonthly;
+    monthlyField.hidden = !isMonthly;
+    timingField.hidden = !isMonthly;
+    freqField.hidden = isMonthly;
+    compute();
+  }
+
+  modeEl.addEventListener("change", syncMode);
+  timing.addEventListener("change", compute);
+  T.live([principal, monthly, rate, years, freq], compute);
+  syncMode();
+})();
+</script>
+</body>
+</html>

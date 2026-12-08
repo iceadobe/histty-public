@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Body Composition &amp; Weight Loss Planner | histty.in</title>
+<meta name="description" content="Lean body mass, BMR, TDEE, and weekly weight-loss projection. Runs entirely in your browser."/>
+<link rel="stylesheet" href="/tools/tools.css"/>
+</head>
+<body class="tool-page">
+<div class="tool-topbar">
+  <div class="tool-brand">
+    <h1>Body Composition Planner</h1>
+    <div class="sub">Lean mass, metabolic rate, daily burn, and a weight-loss projection.</div>
+  </div>
+  <div class="tool-actions">
+    <a class="tool-back" href="/tools/">&larr; All tools</a>
+  </div>
+</div>
+
+<div class="tool-layout">
+  <div class="tool-col tool-col-form">
+    <div class="tool-card">
+      <h2>Body stats</h2>
+      <div class="tool-row">
+        <div class="tool-field">
+          <label class="tool-label" for="weight">Weight (kg)
+            <span class="tool-info">i<span class="tool-info-text">Your current total body weight.</span></span>
+          </label>
+          <input class="tool-input" id="weight" type="number" inputmode="decimal" min="0" step="any" value="90"/>
+        </div>
+        <div class="tool-field">
+          <label class="tool-label" for="height">Height (cm)
+            <span class="tool-info">i<span class="tool-info-text">Your height in centimetres.</span></span>
+          </label>
+          <input class="tool-input" id="height" type="number" inputmode="decimal" min="0" step="any" value="178"/>
+        </div>
+      </div>
+      <div class="tool-row">
+        <div class="tool-field">
+          <label class="tool-label" for="age">Age (years)
+            <span class="tool-info">i<span class="tool-info-text">Metabolic rate falls slightly as you get older.</span></span>
+          </label>
+          <input class="tool-input" id="age" type="number" inputmode="numeric" min="0" step="1" value="30"/>
+        </div>
+        <div class="tool-field">
+          <label class="tool-label" for="sex">Sex
+            <span class="tool-info">i<span class="tool-info-text">Adds +5 kcal (male) or −161 kcal (female) to BMR — but only under Mifflin-St Jeor. Under Katch-McArdle it has no effect.</span></span>
+          </label>
+          <select class="tool-select" id="sex">
+            <option value="male" selected>Male</option>
+            <option value="female">Female</option>
+          </select>
+        </div>
+      </div>
+      <div class="tool-field">
+        <label class="tool-label" for="bodyfat">Body fat (%)
+          <span class="tool-info">i<span class="tool-info-text">The share of your weight that is fat. Needed for lean body mass — estimate from a scale, calipers, or a DEXA scan.</span></span>
+        </label>
+        <input class="tool-input" id="bodyfat" type="number" inputmode="decimal" min="0" max="70" step="any" value="35"/>
+      </div>
+    </div>
+
+    <div class="tool-card">
+      <h2>BMR formula</h2>
+      <div class="tool-field">
+        <label class="tool-label">Which equation estimates your resting burn?
+          <span class="tool-info">i<span class="tool-info-text">Basal metabolic rate — the calories your body burns at complete rest. Pick Katch-McArdle if you trust your body-fat number, otherwise Mifflin-St Jeor.</span></span>
+        </label>
+        <div class="tool-radio-group">
+          <label class="tool-radio">
+            <input type="radio" name="formula" value="mifflin" checked/>
+            Mifflin-St Jeor
+            <span class="tool-info">i<span class="tool-info-text">10 × weight + 6.25 × height − 5 × age + sex offset (male +5 / female −161). Uses weight, height, age and sex.</span></span>
+          </label>
+          <label class="tool-radio">
+            <input type="radio" name="formula" value="katch"/>
+            Katch-McArdle
+            <span class="tool-info">i<span class="tool-info-text">370 + 21.6 × lean body mass. Depends only on lean mass — age and sex do not change the result.</span></span>
+          </label>
+        </div>
+        <div class="tool-hint" id="formulaNote"></div>
+      </div>
+    </div>
+
+    <div class="tool-card">
+      <h2>Activity &amp; deficit</h2>
+      <div class="tool-field">
+        <label class="tool-label" for="activity">Activity level
+          <span class="tool-info tool-info--left">i<span class="tool-info-text">Multiplies BMR to reach total daily burn. Pick the row closest to a normal week.</span></span>
+        </label>
+        <select class="tool-select" id="activity">
+          <option value="1.2">Sedentary (little or no exercise) ×1.2</option>
+          <option value="1.375">Light (1–3 days/week) ×1.375</option>
+          <option value="1.55" selected>Moderate (3–5 days/week) ×1.55</option>
+          <option value="1.725">Very active (6–7 days/week) ×1.725</option>
+          <option value="1.9">Extra active (hard training / physical job) ×1.9</option>
+        </select>
+      </div>
+      <div class="tool-row">
+        <div class="tool-field">
+          <label class="tool-label" for="deficitMode">Deficit measured per
+            <span class="tool-info">i<span class="tool-info-text">Whether you track the shortfall per day or per week.</span></span>
+          </label>
+          <select class="tool-select" id="deficitMode">
+            <option value="daily" selected>Day</option>
+            <option value="weekly">Week</option>
+          </select>
+        </div>
+        <div class="tool-field">
+          <label class="tool-label" for="deficit">Deficit (kcal)
+            <span class="tool-info">i<span class="tool-info-text">How many calories you eat below your daily burn. About 7,700 kcal equals one kilogram of body fat.</span></span>
+          </label>
+          <input class="tool-input" id="deficit" type="number" inputmode="decimal" min="0" step="any" value="500"/>
+        </div>
+      </div>
+      <div class="tool-field">
+        <label class="tool-label" for="targetWeight">Target weight (kg)
+          <span class="tool-info">i<span class="tool-info-text">Optional. The weight you want to reach. The projection below shows how long that takes at your current deficit. Leave blank to just see the weekly rate.</span></span>
+        </label>
+        <input class="tool-input" id="targetWeight" type="number" inputmode="decimal" min="0" step="any" placeholder="e.g. 80"/>
+      </div>
+    </div>
+  </div>
+
+  <div class="tool-col tool-col-result">
+    <div class="tool-card">
+      <h2>Results</h2>
+      <div class="tool-result">
+        <span class="tool-result-label">Lean body mass
+          <span class="tool-info">i<span class="tool-info-text">Weight minus fat mass — everything that isn't fat: muscle, bone, organs, water.</span></span>
+        </span>
+        <span class="tool-result-value" id="lbm">—<span class="tool-unit">kg</span></span>
+      </div>
+      <div class="tool-result">
+        <span class="tool-result-label">BMR
+          <span class="tool-info">i<span class="tool-info-text">Calories burned at complete rest, from your chosen formula.</span></span>
+        </span>
+        <span class="tool-result-value" id="bmr">—<span class="tool-unit">kcal/day</span></span>
+      </div>
+      <div class="tool-result">
+        <span class="tool-result-label">TDEE
+          <span class="tool-info">i<span class="tool-info-text">Total daily energy expenditure — BMR scaled by how active you are. This is your maintenance intake.</span></span>
+        </span>
+        <span class="tool-result-value" id="tdee">—<span class="tool-unit">kcal/day</span></span>
+      </div>
+      <div class="tool-result">
+        <span class="tool-result-label">Weekly deficit
+          <span class="tool-info">i<span class="tool-info-text">The shortfall converted to a per-week figure.</span></span>
+        </span>
+        <span class="tool-result-value" id="weeklyDeficit">—<span class="tool-unit">kcal</span></span>
+      </div>
+      <div class="tool-result">
+        <span class="tool-result-label">Projected loss
+          <span class="tool-info">i<span class="tool-info-text">Weekly deficit ÷ 7,700 kcal per kg of fat.</span></span>
+        </span>
+        <span class="tool-result-value" id="loss">—<span class="tool-unit">kg/week</span></span>
+      </div>
+      <div class="tool-result">
+        <span class="tool-result-label">Target intake
+          <span class="tool-info">i<span class="tool-info-text">TDEE minus the daily deficit — what you should eat to hit the projection.</span></span>
+        </span>
+        <span class="tool-result-value" id="target">—<span class="tool-unit">kcal/day</span></span>
+      </div>
+    </div>
+
+    <div class="tool-card">
+      <h2>Weight-loss projection</h2>
+      <div id="projectionEmpty" class="tool-hint" style="margin-top:0;">Enter a target weight to see how long it takes and a week-by-week plan.</div>
+      <div id="projectionWrap" hidden>
+        <div class="tool-result">
+          <span class="tool-result-label">Weight to lose
+            <span class="tool-info">i<span class="tool-info-text">Current weight minus target weight.</span></span>
+          </span>
+          <span class="tool-result-value" id="toLose">—<span class="tool-unit">kg</span></span>
+        </div>
+        <div class="tool-result">
+          <span class="tool-result-label">Time to target
+            <span class="tool-info">i<span class="tool-info-text">Weight to lose ÷ weekly loss rate.</span></span>
+          </span>
+          <span class="tool-result-value" id="timeToTarget">—</span>
+        </div>
+        <div class="tool-result">
+          <span class="tool-result-label">Target date
+            <span class="tool-info">i<span class="tool-info-text">Today plus the time to target, assuming the deficit holds.</span></span>
+          </span>
+          <span class="tool-result-value" id="targetDate">—</span>
+        </div>
+        <div class="tool-table-wrap">
+          <table class="tool-table">
+            <thead>
+              <tr><th>Week</th><th>Weight</th><th>Total lost</th></tr>
+            </thead>
+            <tbody id="projBody"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="tool-hint">Assumes the deficit is sustained and comes from fat stores. Real-world results drift as metabolism adapts — this is a planning estimate, not medical advice.</div>
+    </div>
+  </div>
+</div>
+
+<script src="/tools/tools.js"></script>
+<script>
+"use strict";
+(function () {
+  var T = window.ToolKit;
+  var weight = T.qs("#weight"), height = T.qs("#height"), age = T.qs("#age"), sex = T.qs("#sex");
+  var bodyfat = T.qs("#bodyfat"), activity = T.qs("#activity");
+  var deficitMode = T.qs("#deficitMode"), deficit = T.qs("#deficit"), targetWeight = T.qs("#targetWeight");
+  var lbmEl = T.qs("#lbm"), bmrEl = T.qs("#bmr"), tdeeEl = T.qs("#tdee");
+  var wdEl = T.qs("#weeklyDeficit"), lossEl = T.qs("#loss"), targetEl = T.qs("#target");
+  var formulaNote = T.qs("#formulaNote");
+  var projectionEmpty = T.qs("#projectionEmpty"), projectionWrap = T.qs("#projectionWrap");
+  var toLoseEl = T.qs("#toLose"), timeEl = T.qs("#timeToTarget"), dateEl = T.qs("#targetDate"), projBody = T.qs("#projBody");
+
+  var KCAL_PER_KG = 7700;
+
+  function withUnit(el, text, unit) {
+    if (text === "—") { T.set(el, "—"); return; }
+    el.innerHTML = T.esc(text) + '<span class="tool-unit">' + unit + "</span>";
+    el.classList.remove("is-empty");
+  }
+
+  function currentFormula() {
+    return (document.querySelector('input[name="formula"]:checked') || {}).value || "mifflin";
+  }
+
+  function compute() {
+    var w = T.num(weight), h = T.num(height), a = T.num(age);
+    var bf = T.num(bodyfat), mult = parseFloat(activity.value);
+    var daily = deficitMode.value === "daily" ? T.num(deficit) : T.num(deficit) / 7;
+
+    if (!isFinite(w) || !isFinite(h) || !isFinite(bf) || w <= 0 || h <= 0 || bf < 0 || bf > 70 || !isFinite(mult)) {
+      withUnit(lbmEl, "—", "kg"); withUnit(bmrEl, "—", "kcal/day"); withUnit(tdeeEl, "—", "kcal/day");
+      withUnit(wdEl, "—", "kcal"); withUnit(lossEl, "—", "kg/week"); withUnit(targetEl, "—", "kcal/day");
+      projectionEmpty.hidden = false; projectionWrap.hidden = true;
+      return;
+    }
+
+    var lbm = w * (1 - bf / 100);
+    var formula = currentFormula();
+    var bmr;
+    if (formula === "katch") {
+      bmr = 370 + 21.6 * lbm;
+      formulaNote.textContent = "Katch-McArdle depends only on lean body mass — changing Sex or Age will not move BMR.";
+    } else {
+      var offset = sex.value === "male" ? 5 : -161;
+      var ageTerm = isFinite(a) ? 5 * a : 0;
+      bmr = 10 * w + 6.25 * h - ageTerm + offset;
+      formulaNote.textContent = "Mifflin-St Jeor uses weight, height, age and sex — changing any of them moves BMR (sex shifts it by 166 kcal).";
+    }
+    var tdee = bmr * mult;
+    var weeklyDef = isFinite(daily) ? daily * 7 : NaN;
+    var loss = isFinite(weeklyDef) ? weeklyDef / KCAL_PER_KG : NaN;
+    var target = isFinite(daily) ? tdee - daily : NaN;
+
+    withUnit(lbmEl, T.fmt(lbm, 1), "kg");
+    withUnit(bmrEl, T.fmt(bmr, 0), "kcal/day");
+    withUnit(tdeeEl, T.fmt(tdee, 0), "kcal/day");
+    withUnit(wdEl, T.fmt(weeklyDef, 0), "kcal");
+    withUnit(lossEl, T.fmt(loss, 2), "kg/week");
+    withUnit(targetEl, T.fmt(target, 0), "kcal/day");
+
+    renderProjection(w, loss);
+  }
+
+  function renderProjection(w, loss) {
+    var tw = T.num(targetWeight);
+    if (!isFinite(tw) || tw <= 0) {
+      projectionEmpty.hidden = false;
+      projectionEmpty.textContent = "Enter a target weight to see how long it takes and a week-by-week plan.";
+      projectionWrap.hidden = true;
+      return;
+    }
+    if (tw >= w) {
+      projectionEmpty.hidden = false;
+      projectionEmpty.textContent = "Target weight should be below your current weight for a loss projection.";
+      projectionWrap.hidden = true;
+      return;
+    }
+    projectionEmpty.hidden = true; projectionWrap.hidden = false;
+
+    var toLose = w - tw;
+    if (!isFinite(loss) || loss <= 0) {
+      withUnit(toLoseEl, T.fmt(toLose, 1), "kg");
+      T.set(timeEl, "—"); T.set(dateEl, "—");
+      projBody.innerHTML = "<tr><td colspan='3'>Set a positive deficit to project a timeline.</td></tr>";
+      return;
+    }
+
+    var weeks = toLose / loss;
+    withUnit(toLoseEl, T.fmt(toLose, 1), "kg");
+    T.set(timeEl, T.fmt(weeks, 1) + " wk (" + T.fmt(weeks / 4.345, 1) + " mo)");
+
+    var date = new Date();
+    date.setDate(date.getDate() + Math.round(weeks * 7));
+    T.set(dateEl, date.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }));
+
+    // Milestone table: every 4 weeks (and the final week) until target.
+    var html = "";
+    var step = 4;
+    html += "<tr><td>Now</td><td>" + T.fmt(w, 1) + " kg</td><td>—</td></tr>";
+    for (var wk = step; wk <= weeks; wk += step) {
+      var wt = w - loss * wk;
+      if (wt < tw) wt = tw;
+      html += "<tr><td>Week " + wk + "</td><td>" + T.fmt(wt, 1) + " kg</td><td>" + T.fmt(loss * wk, 1) + " kg</td></tr>";
+      if (wt <= tw) break;
+    }
+    var finalWeek = Math.ceil(weeks);
+    if (finalWeek % step !== 0) {
+      html += "<tr><td>Week " + finalWeek + "</td><td>" + T.fmt(tw, 1) + " kg</td><td>" + T.fmt(toLose, 1) + " kg</td></tr>";
+    }
+    projBody.innerHTML = html;
+  }
+
+  T.qsa('input[name="formula"]').forEach(function (r) {
+    r.addEventListener("change", compute);
+  });
+  T.live([weight, height, age, sex, bodyfat, activity, deficitMode, deficit, targetWeight], compute);
+})();
+</script>
+</body>
+</html>

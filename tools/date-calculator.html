@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Date Calculator | histty.in</title>
+<meta name="description" content="Days between two dates, or exact age from a date of birth. Runs entirely in your browser."/>
+<link rel="stylesheet" href="/tools/tools.css"/>
+</head>
+<body class="tool-page">
+<div class="tool-topbar">
+  <div class="tool-brand">
+    <h1>Date Calculator</h1>
+    <div class="sub">Days between two dates, or exact age from a date of birth.</div>
+  </div>
+  <div class="tool-actions">
+    <a class="tool-back" href="/tools/">&larr; All tools</a>
+  </div>
+</div>
+
+<div class="tool-layout">
+  <div class="tool-col tool-col-form">
+    <div class="tool-card">
+      <h2>What to calculate</h2>
+      <div class="tool-field">
+        <label class="tool-label" for="mode">Mode
+          <span class="tool-info">i<span class="tool-info-text">Count the gap between two dates, or work out someone's exact age from their date of birth.</span></span>
+        </label>
+        <select class="tool-select" id="mode">
+          <option value="between" selected>Between two dates</option>
+          <option value="age">Age from date of birth</option>
+        </select>
+      </div>
+
+      <div id="betweenFields">
+        <div class="tool-field">
+          <label class="tool-label" for="from">From date
+            <span class="tool-info">i<span class="tool-info-text">The earlier date.</span></span>
+          </label>
+          <input class="tool-input" id="from" type="date" value="2026-01-01"/>
+        </div>
+        <div class="tool-field">
+          <label class="tool-label" for="to">To date
+            <span class="tool-info">i<span class="tool-info-text">The later date.</span></span>
+          </label>
+          <input class="tool-input" id="to" type="date" value="2026-01-31"/>
+        </div>
+        <div class="tool-hint">The count excludes the start date and includes the end date, so Jan 1 → Jan 31 is 30 days.</div>
+      </div>
+
+      <div id="ageFields" hidden>
+        <div class="tool-field">
+          <label class="tool-label" for="dob">Date of birth
+            <span class="tool-info">i<span class="tool-info-text">The date the person was born.</span></span>
+          </label>
+          <input class="tool-input" id="dob" type="date" value="1996-05-15"/>
+        </div>
+        <div class="tool-field">
+          <label class="tool-label" for="asof">Age on date
+            <span class="tool-info">i<span class="tool-info-text">Measure the age as of this date. Defaults to today.</span></span>
+          </label>
+          <input class="tool-input" id="asof" type="date"/>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="tool-col tool-col-result">
+    <div class="tool-card">
+      <h2>Result</h2>
+      <div class="tool-result" id="ageRow">
+        <span class="tool-result-label">Age
+          <span class="tool-info">i<span class="tool-info-text">Full years, months, and days lived.</span></span>
+        </span>
+        <span class="tool-result-value" id="age">—</span>
+      </div>
+      <div class="tool-result">
+        <span class="tool-result-label">Days
+          <span class="tool-info">i<span class="tool-info-text">Whole days between the two dates.</span></span>
+        </span>
+        <span class="tool-result-value" id="days">—</span>
+      </div>
+      <div class="tool-result">
+        <span class="tool-result-label">Weeks
+          <span class="tool-info">i<span class="tool-info-text">Days ÷ 7.</span></span>
+        </span>
+        <span class="tool-result-value" id="weeks">—</span>
+      </div>
+      <div class="tool-result">
+        <span class="tool-result-label">Months &amp; days
+          <span class="tool-info">i<span class="tool-info-text">Calendar months plus leftover days.</span></span>
+        </span>
+        <span class="tool-result-value" id="months">—</span>
+      </div>
+      <div class="tool-result">
+        <span class="tool-result-label">Hours
+          <span class="tool-info">i<span class="tool-info-text">Days × 24.</span></span>
+        </span>
+        <span class="tool-result-value" id="hours">—</span>
+      </div>
+      <div class="tool-result" id="nextBdayRow" hidden>
+        <span class="tool-result-label">Next birthday
+          <span class="tool-info">i<span class="tool-info-text">How many days until the next anniversary of the birth date.</span></span>
+        </span>
+        <span class="tool-result-value" id="nextBday">—</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="/tools/tools.js"></script>
+<script>
+"use strict";
+(function () {
+  var T = window.ToolKit;
+  var modeEl = T.qs("#mode");
+  var from = T.qs("#from"), to = T.qs("#to"), dob = T.qs("#dob"), asof = T.qs("#asof");
+  var betweenFields = T.qs("#betweenFields"), ageFields = T.qs("#ageFields");
+  var ageRow = T.qs("#ageRow"), nextBdayRow = T.qs("#nextBdayRow");
+  var ageEl = T.qs("#age"), daysEl = T.qs("#days"), weeksEl = T.qs("#weeks"), monthsEl = T.qs("#months"), hoursEl = T.qs("#hours"), nextEl = T.qs("#nextBday");
+
+  var today = new Date();
+  asof.value = today.getFullYear() + "-" +
+               String(today.getMonth() + 1).padStart(2, "0") + "-" +
+               String(today.getDate()).padStart(2, "0");
+
+  function parse(el) {
+    var v = el.value;
+    if (!v) return null;
+    var d = new Date(v + "T00:00:00");
+    return isNaN(d.getTime()) ? null : d;
+  }
+
+  // Calendar difference: y/m/d from a (earlier) to b (later).
+  function calendarDiff(a, b) {
+    var y = b.getFullYear() - a.getFullYear();
+    var m = b.getMonth() - a.getMonth();
+    var d = b.getDate() - a.getDate();
+    if (d < 0) {
+      m -= 1;
+      var prevMonth = new Date(b.getFullYear(), b.getMonth(), 0);
+      d += prevMonth.getDate();
+    }
+    if (m < 0) { y -= 1; m += 12; }
+    return { y: y, m: m, d: d };
+  }
+
+  function clear() {
+    T.set(ageEl, "—"); T.set(daysEl, "—"); T.set(weeksEl, "—");
+    T.set(monthsEl, "—"); T.set(hoursEl, "—"); T.set(nextEl, "—");
+  }
+
+  function compute() {
+    var isAge = modeEl.value === "age";
+    ageRow.hidden = !isAge;
+    nextBdayRow.hidden = !isAge;
+
+    if (isAge) {
+      var start = parse(dob);
+      var end = parse(asof) || new Date();
+      if (!start || start > end) { clear(); return; }
+      var c = calendarDiff(start, end);
+      var totalDays = Math.floor((end.getTime() - start.getTime()) / 86400000);
+      T.set(ageEl, c.y + "y " + c.m + "m " + c.d + "d");
+      T.set(daysEl, T.fmt(totalDays, 0));
+      T.set(weeksEl, T.fmt(Math.floor(totalDays / 7), 0) + "w " + (totalDays % 7) + "d");
+      T.set(monthsEl, (c.y * 12 + c.m) + "m " + c.d + "d");
+      T.set(hoursEl, T.fmt(totalDays * 24, 0));
+      var next = new Date(end.getFullYear(), start.getMonth(), start.getDate());
+      if (next <= end) next.setFullYear(next.getFullYear() + 1);
+      T.set(nextEl, T.fmt(Math.round((next.getTime() - end.getTime()) / 86400000), 0) + " days");
+      return;
+    }
+
+    var a = parse(from), b = parse(to);
+    if (!a || !b) { clear(); return; }
+    if (a > b) { var tmp = a; a = b; b = tmp; }
+    var days = Math.round((b.getTime() - a.getTime()) / 86400000);
+    var c2 = calendarDiff(a, b);
+    T.set(daysEl, T.fmt(days, 0));
+    T.set(weeksEl, T.fmt(Math.floor(days / 7), 0) + "w " + (days % 7) + "d");
+    T.set(monthsEl, (c2.y * 12 + c2.m) + "m " + c2.d + "d");
+    T.set(hoursEl, T.fmt(days * 24, 0));
+  }
+
+  function syncMode() {
+    var isAge = modeEl.value === "age";
+    betweenFields.hidden = isAge;
+    ageFields.hidden = !isAge;
+    compute();
+  }
+
+  modeEl.addEventListener("change", syncMode);
+  T.live([from, to, dob, asof], compute);
+  syncMode();
+})();
+</script>
+</body>
+</html>

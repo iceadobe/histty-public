@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Word Counter | histty.in</title>
+<meta name="description" content="Count words, characters, and lines of any text. Runs entirely in your browser."/>
+<link rel="stylesheet" href="/tools/tools.css"/>
+</head>
+<body class="tool-page">
+<div class="tool-topbar">
+  <div class="tool-brand">
+    <h1>Word Counter</h1>
+    <div class="sub">Words, characters, and lines of any text.</div>
+  </div>
+  <div class="tool-actions">
+    <a class="tool-back" href="/tools/">&larr; All tools</a>
+    <button class="tool-btn tool-btn--ghost" id="clearBtn" type="button">Clear</button>
+  </div>
+</div>
+
+<div class="tool-layout">
+  <div class="tool-col tool-col-form">
+    <div class="tool-card">
+      <h2>Your text</h2>
+      <div class="tool-field">
+        <label class="tool-label" for="text">Paste or type
+          <span class="tool-info">i<span class="tool-info-text">The text you want to measure. Nothing is stored or sent anywhere.</span></span>
+        </label>
+        <textarea class="tool-textarea" id="text" rows="12" placeholder="Paste your text here…">hello world</textarea>
+      </div>
+    </div>
+  </div>
+
+  <div class="tool-col tool-col-result">
+    <div class="tool-card">
+      <h2>Counts</h2>
+      <div class="tool-result">
+        <span class="tool-result-label">Words
+          <span class="tool-info">i<span class="tool-info-text">Runs of non-whitespace characters separated by spaces, tabs, or line breaks.</span></span>
+        </span>
+        <span class="tool-result-value" id="words">—</span>
+      </div>
+      <div class="tool-result">
+        <span class="tool-result-label">Characters (with spaces)
+          <span class="tool-info">i<span class="tool-info-text">Every character, including spaces and line breaks.</span></span>
+        </span>
+        <span class="tool-result-value" id="chars">—</span>
+      </div>
+      <div class="tool-result">
+        <span class="tool-result-label">Characters (no spaces)
+          <span class="tool-info">i<span class="tool-info-text">Every character except whitespace.</span></span>
+        </span>
+        <span class="tool-result-value" id="charsNoSpace">—</span>
+      </div>
+      <div class="tool-result">
+        <span class="tool-result-label">Lines
+          <span class="tool-info">i<span class="tool-info-text">How many lines of text, counted by line breaks.</span></span>
+        </span>
+        <span class="tool-result-value" id="lines">—</span>
+      </div>
+      <div class="tool-result">
+        <span class="tool-result-label">Sentences
+          <span class="tool-info">i<span class="tool-info-text">Rough count of sentence-ending punctuation (. ! ?).</span></span>
+        </span>
+        <span class="tool-result-value" id="sentences">—</span>
+      </div>
+      <div class="tool-result">
+        <span class="tool-result-label">Reading time
+          <span class="tool-info">i<span class="tool-info-text">Words ÷ 200 per minute — the average silent reading speed.</span></span>
+        </span>
+        <span class="tool-result-value" id="readTime">—</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="/tools/tools.js"></script>
+<script>
+"use strict";
+(function () {
+  var T = window.ToolKit;
+  var text = T.qs("#text");
+  var wordsEl = T.qs("#words"), charsEl = T.qs("#chars"), charsNoEl = T.qs("#charsNoSpace");
+  var linesEl = T.qs("#lines"), sentencesEl = T.qs("#sentences"), readEl = T.qs("#readTime");
+
+  function compute() {
+    var v = text.value;
+    var words = v.trim() ? v.trim().split(/\s+/).length : 0;
+    var chars = v.length;
+    var charsNo = v.replace(/\s/g, "").length;
+    var lines = v === "" ? 0 : v.split(/\n/).length;
+    var sentences = (v.match(/[.!?]+/g) || []).length;
+    var minutes = words / 200;
+
+    T.set(wordsEl, T.fmt(words, 0));
+    T.set(charsEl, T.fmt(chars, 0));
+    T.set(charsNoEl, T.fmt(charsNo, 0));
+    T.set(linesEl, T.fmt(lines, 0));
+    T.set(sentencesEl, T.fmt(sentences, 0));
+    T.set(readEl, words === 0 ? "—" : (minutes < 1 ? Math.ceil(minutes * 60) + " sec" : Math.ceil(minutes) + " min"));
+  }
+
+  T.qs("#clearBtn").addEventListener("click", function () {
+    text.value = "";
+    compute();
+    text.focus();
+  });
+
+  T.live([text], compute);
+})();
+</script>
+</body>
+</html>
