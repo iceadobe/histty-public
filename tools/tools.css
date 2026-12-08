@@ -278,6 +278,63 @@ body.tool-page {
 .tool-seg-btn:hover { color: var(--tool-text); }
 .tool-seg-btn.is-active { background: var(--tool-accent); color: #161411; }
 
+/* ---- Radio pill group ------------------------------------------------- */
+.tool-radios {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.tool-radio {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--tool-text-secondary);
+  padding: 8px 14px;
+  border: 1px solid var(--tool-border-strong);
+  border-radius: 999px;
+  background: var(--tool-surface-elevated);
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+  user-select: none;
+}
+.tool-radio:hover { color: var(--tool-text); border-color: var(--tool-accent); }
+.tool-radio input[type="radio"] {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  border: 1.5px solid var(--tool-border-strong);
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+  display: grid;
+  place-content: center;
+  transition: border-color 0.15s ease;
+}
+.tool-radio input[type="radio"]::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--tool-accent);
+  transform: scale(0);
+  transition: transform 0.15s ease;
+}
+.tool-radio input[type="radio"]:checked { border-color: var(--tool-accent); }
+.tool-radio input[type="radio"]:checked::before { transform: scale(1); }
+.tool-radio input[type="radio"]:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--tool-accent-soft);
+}
+.tool-radio:has(input:checked) {
+  color: var(--tool-text);
+  border-color: var(--tool-accent);
+  background: var(--tool-accent-soft);
+}
+
 /* ---- Results ---------------------------------------------------------- */
 .tool-result {
   display: flex;

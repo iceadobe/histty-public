@@ -23,13 +23,19 @@
     <div class="tool-card">
       <h2>What to calculate</h2>
       <div class="tool-field">
-        <label class="tool-label" for="mode">Mode
+        <span class="tool-label">Mode
           <span class="tool-info">i<span class="tool-info-text">Count the gap between two dates, or work out someone's exact age from their date of birth.</span></span>
-        </label>
-        <select class="tool-select" id="mode">
-          <option value="between" selected>Between two dates</option>
-          <option value="age">Age from date of birth</option>
-        </select>
+        </span>
+        <div class="tool-radios" role="radiogroup" aria-label="Mode">
+          <label class="tool-radio">
+            <input type="radio" name="mode" id="mode-between" value="between" checked/>
+            <span>Between two dates</span>
+          </label>
+          <label class="tool-radio">
+            <input type="radio" name="mode" id="mode-age" value="age"/>
+            <span>Age from date of birth</span>
+          </label>
+        </div>
       </div>
 
       <div id="betweenFields">
@@ -113,11 +119,24 @@
 "use strict";
 (function () {
   var T = window.ToolKit;
-  var modeEl = T.qs("#mode");
+  var modeRadios = T.qsa('input[name="mode"]');
   var from = T.qs("#from"), to = T.qs("#to"), dob = T.qs("#dob"), asof = T.qs("#asof");
   var betweenFields = T.qs("#betweenFields"), ageFields = T.qs("#ageFields");
   var ageRow = T.qs("#ageRow"), nextBdayRow = T.qs("#nextBdayRow");
   var ageEl = T.qs("#age"), daysEl = T.qs("#days"), weeksEl = T.qs("#weeks"), monthsEl = T.qs("#months"), hoursEl = T.qs("#hours"), nextEl = T.qs("#nextBday");
+
+  function getMode() {
+    var checked = modeRadios.filter(function (r) { return r.checked; })[0];
+    return checked ? checked.value : "between";
+  }
+  function setMode(v) {
+    modeRadios.forEach(function (r) { r.checked = r.value === v; });
+  }
+  // Restore persisted mode (radios aren't covered by live()'s value store).
+  try {
+    var savedMode = localStorage.getItem("tool:date:mode");
+    if (savedMode) setMode(savedMode);
+  } catch (e) {}
 
   var today = new Date();
   asof.value = today.getFullYear() + "-" +
@@ -151,7 +170,7 @@
   }
 
   function compute() {
-    var isAge = modeEl.value === "age";
+    var isAge = getMode() === "age";
     ageRow.hidden = !isAge;
     nextBdayRow.hidden = !isAge;
 
@@ -184,13 +203,14 @@
   }
 
   function syncMode() {
-    var isAge = modeEl.value === "age";
+    var isAge = getMode() === "age";
     betweenFields.hidden = isAge;
     ageFields.hidden = !isAge;
+    try { localStorage.setItem("tool:date:mode", getMode()); } catch (e) {}
     compute();
   }
 
-  modeEl.addEventListener("change", syncMode);
+  modeRadios.forEach(function (r) { r.addEventListener("change", syncMode); });
   T.live([from, to, dob, asof], compute);
   syncMode();
 })();
