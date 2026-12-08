@@ -215,6 +215,27 @@ body.tool-page {
 .tool-btn--secondary:hover { background: var(--tool-secondary-soft); }
 .tool-btn--block { width: 100%; }
 
+.tool-seg {
+  display: inline-flex;
+  border: 1px solid var(--tool-border-strong);
+  border-radius: var(--tool-radius-sm);
+  overflow: hidden;
+}
+.tool-seg-btn {
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 7px 14px;
+  cursor: pointer;
+  border: none;
+  background: transparent;
+  color: var(--tool-text-secondary);
+  transition: background 0.15s ease, color 0.15s ease;
+}
+.tool-seg-btn + .tool-seg-btn { border-left: 1px solid var(--tool-border-strong); }
+.tool-seg-btn:hover { color: var(--tool-text); }
+.tool-seg-btn.is-active { background: var(--tool-accent); color: #161411; }
+
 /* ---- Results ---------------------------------------------------------- */
 .tool-result {
   display: flex;

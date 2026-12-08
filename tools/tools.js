@@ -52,10 +52,13 @@
   /* ---- Live-input wiring ----------------------------------------------- */
   /**
    * Recompute `fn` whenever any element in `els` fires input/change.
-   * Returns the compute function so callers can trigger it manually.
+   * Also persists every wired element's value to localStorage (keyed by the
+   * page path) so inputs survive a reload, and restores them before the
+   * first compute. Returns the compute function so callers can trigger it.
    */
   function live(els, fn) {
-    var handler = function () { fn(); };
+    restoreInputs(els);
+    var handler = function () { fn(); saveInputs(els); };
     els.forEach(function (el) {
       if (!el) return;
       el.addEventListener("input", handler);
@@ -71,6 +74,35 @@
       container.querySelectorAll("input, select, textarea")
     );
     return live(els, fn);
+  }
+
+  /* ---- Input persistence (localStorage, per page) ---------------------- */
+  function storageKey() {
+    return "tool:inputs:" + location.pathname;
+  }
+  function idOf(el) {
+    return el.id || el.name || "";
+  }
+  function saveInputs(els) {
+    try {
+      var store = {};
+      els.forEach(function (el) {
+        if (!el) return;
+        var id = idOf(el);
+        if (id) store[id] = el.value;
+      });
+      localStorage.setItem(storageKey(), JSON.stringify(store));
+    } catch (e) {}
+  }
+  function restoreInputs(els) {
+    var store = null;
+    try { store = JSON.parse(localStorage.getItem(storageKey()) || "null"); } catch (e) {}
+    if (!store) return;
+    els.forEach(function (el) {
+      if (!el) return;
+      var id = idOf(el);
+      if (id && Object.prototype.hasOwnProperty.call(store, id)) el.value = store[id];
+    });
   }
 
   /* ---- Clipboard -------------------------------------------------------- */

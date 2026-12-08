@@ -54,6 +54,7 @@
   }
   .btn-primary { background: var(--accent); color: #fff; }
   .btn-ghost { background: #fff; color: var(--accent); }
+  select.btn-ghost { font: inherit; font-size: 13px; font-weight: 600; border-radius: 6px; padding: 8px 12px; border: 1px solid var(--accent); }
   button:hover { filter: brightness(1.08); }
   .layout {
     display: flex;
@@ -196,12 +197,16 @@
 <div class="topbar">
   <div>
     <h1>CV Builder</h1>
-    <div class="sub">Fill the fields, preview, and download a PDF &mdash; nothing is saved or uploaded.</div>
+    <div class="sub">Fill the fields, preview, and download a PDF &mdash; saved only in your browser, never uploaded.</div>
   </div>
   <div class="actions">
     <a class="btn-ghost" href="/tools/" style="display:inline-flex;align-items:center;text-decoration:none;">&larr; All tools</a>
-    <button class="btn-ghost" id="sampleSweBtn" type="button">Example: Senior Software Engineer</button>
-    <button class="btn-ghost" id="sampleDentistBtn" type="button">Example: Dentist</button>
+    <select class="btn-ghost" id="profileSelect" title="Saved profile" style="cursor:pointer;">
+      <option value="">Load profile&hellip;</option>
+      <option value="engineer">Senior Software Engineer</option>
+      <option value="dentist">Dentist</option>
+    </select>
+    <button class="btn-ghost" id="resetBtn" type="button" title="Reset the loaded profile to its example">Reset</button>
     <button class="btn-ghost" id="previewBtn" type="button">Preview</button>
     <button class="btn-primary" id="downloadBtn" type="button">Download PDF</button>
   </div>
@@ -693,106 +698,167 @@ function downloadPDF() {
   setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
 
-function loadDentistSample() {
-  const set = (id, v) => { document.getElementById(id).value = v; };
-  set("f-name", "Sabikshya Adhikari");
-  set("f-headline", "DHA Licensed Dental Assistant | Chairside Support, Infection Control & Patient Care");
-  set("f-location", "Kapilvastu, Nepal");
-  set("f-licence", "DHA Licence No. TBA");
-  set("f-extra", "Nepal Medical Council (NMC) Registered \u2022 DataFlow Verified \u2013 29377219");
-  set("f-summary", "DHA-licensed Dental Assistant with a Bachelor of Dental Surgery (BDS) and hands-on clinical experience across dental clinic and hospital environments. Skilled in chairside assistance, treatment-room and instrument preparation, sterilization and infection control, patient comfort, dental radiography assistance, and accurate clinical documentation. Confident working with children and uncooperative patients, and experienced in supporting dentists during general, surgical, and specialist procedures while maintaining patient safety and regulatory compliance.");
-  set("f-competencies", "Chairside assistance\nSterilization & infection control (CSSD)\nTreatment-room & instrument prep\nPatient comfort & child management\nDental radiography assistance\nClinical documentation & EMR\nOrthodontic & surgical assistance\nTeam collaboration");
+/* ---------- seed examples (plain data, applied via applyData) ---------- */
+
+const SEED = {
+  engineer: {
+    name: "Himalaya Ghimire",
+    headline: "Enterprise Platform Engineer | AI Platforms \u2022 Distributed Systems \u2022 Cloud-Native",
+    location: "Bangalore, India",
+    licence: "8+ Years Experience",
+    extra: "himalaya.ghimire@gmail.com \u2022 linkedin.com/in/himallaya \u2022 github.com/iceadobe",
+    summary: "Enterprise platform engineer with 8+ years designing, building, and operating distributed, cloud-native systems in production. Currently architecting an agentic AI platform for enterprise ITSM \u2014 multi-agent orchestration, RAG with citations, tool execution, and full auditability \u2014 while owning LLM hosting and secure model serving on Kubernetes.",
+    competencies: ["AI / LLM Platforms", "Agentic AI & Multi-Agent Orchestration", "Distributed Systems", "Cloud-Native Platform Engineering", "RAG & Tool Execution", "AI Observability & Governance"],
+    experience: [
+      { role: "Senior Software Engineer", org: "OpenText (MicroFocus) \u2014 Enterprise IT Operations Software", location: "Bangalore", period: "Apr 2022 \u2013 Present", years: "4+ years", bullets: [
+        "Evolved **Aviator**, OpenText's enterprise AI platform, from a Rasa/IDOL chatbot into production RAG and agentic AI \u2014 serving **20 tenants** at **100\u2013200 AI conversations/minute**.",
+        "Engineered the **RAG retrieval pipeline** over **50K\u2013100K vectorized chunks and 20K\u201330K enterprise entities** \u2014 evaluated BGE and cross-encoder rerankers and tuned ranking parameters.",
+        "Implemented **entitlement-aware retrieval** \u2014 propagated SMAX entitlement metadata into vector-store records so unauthorized content never enters model context.",
+        "Implemented **Bring Your Own Model (BYOM)** \u2014 tenant-level model selection, Vault-based secure credentials, and Gemini integration with enterprise data retained in customer-controlled Milvus.",
+        "Built the **self-hosted LLM serving layer** around vLLM \u2014 inference wrapper, Kubernetes/Helm deployments, ingress, and AWS WAF across hybrid AWS and on-prem environments.",
+        "Developed the **Agentic Tenant Manager** \u2014 synchronous tenant provisioning across **7 downstream services**, supporting **50\u2013100 tenants per SMAX instance** and up to **10,000 users per tenant**."
+      ]},
+      { role: "Backend / DevOps Engineer", org: "Optum Technologies (UnitedHealth Group) \u2014 Healthcare Technology", location: "Noida", period: "Nov 2020 \u2013 Apr 2022", years: "1.5 years", bullets: [
+        "Migrated scheduling from a proprietary platform to Apache Airflow \u2014 **$100K annual savings**.",
+        "Automated backup and cleanup pipelines \u2014 **$7K yearly infrastructure savings**.",
+        "Established production observability \u2014 log aggregation and alert-driven monitoring."
+      ]},
+      { role: "Backend / DevOps Engineer", org: "Wipro (HP Enterprise) \u2014 Enterprise Software", location: "", period: "Jun 2018 \u2013 Jul 2020", years: "2 years", bullets: [
+        "Streamlined CI/CD with Jenkins and Ansible \u2014 install time cut from 3 hours to 20 minutes (**89%**).",
+        "Migrated **100+ Jenkins jobs** across **50+ environments** to AWS."
+      ]}
+    ],
+    education: [
+      { degree: "Bachelor of Computer Applications (BCA)", school: "Maharishi Dayanand University", period: "2015\u20132018 \u2014 81% (Distinction)" }
+    ],
+    registration: [],
+    languages: "English \u2013 Professional \u2022 Nepali \u2013 Native \u2022 Hindi \u2013 Professional"
+  },
+  dentist: {
+    name: "Sabikshya Adhikari",
+    headline: "DHA Licensed Dental Assistant | Chairside Support, Infection Control & Patient Care",
+    location: "Kapilvastu, Nepal",
+    licence: "DHA Licence No. TBA",
+    extra: "Nepal Medical Council (NMC) Registered \u2022 DataFlow Verified \u2013 29377219",
+    summary: "DHA-licensed Dental Assistant with a Bachelor of Dental Surgery (BDS) and hands-on clinical experience across dental clinic and hospital environments. Skilled in chairside assistance, treatment-room and instrument preparation, sterilization and infection control, patient comfort, dental radiography assistance, and accurate clinical documentation. Confident working with children and uncooperative patients, and experienced in supporting dentists during general, surgical, and specialist procedures while maintaining patient safety and regulatory compliance.",
+    competencies: ["Chairside assistance", "Sterilization & infection control (CSSD)", "Treatment-room & instrument prep", "Patient comfort & child management", "Dental radiography assistance", "Clinical documentation & EMR", "Orthodontic & surgical assistance", "Team collaboration"],
+    experience: [
+      { role: "Dental Assistant", org: "Kapilvastu Dental Clinic", location: "Char Number, Kapilvastu, Nepal", period: "September 2025 \u2013 Present", years: "~1.3 year", bullets: [
+        "Provide **chairside assistance** to dentists during general, surgical, and specialist procedures, preparing treatment rooms, instruments, materials, and trays for each appointment.",
+        "Maintain **infection control, sterilization, and CSSD** standards \u2014 safe instrument handling, sterilization flow, and clinical hygiene in line with regulatory requirements.",
+        "Prepare patients for examinations and treatment, ensuring **comfort, readiness, and clear communication**, including management of children and uncooperative patients.",
+        "Assist with **dental radiography** and maintain accurate treatment records, histories, and clinical notes using clinic systems.",
+        "Assist in **orthodontic** (module and wire change) and **surgical** cases, including extractions, denture procedures, and minor oral surgery.",
+        "Monitor dental consumables and equipment, and provide oral-hygiene education and post-treatment instructions to patients."
+      ]},
+      { role: "Dental Intern (Rotational Internship)", org: "College of Medical Sciences Teaching Hospital", location: "Bharatpur, Chitwan, Nepal", period: "August 2024 \u2013 August 2025", years: "1 year", bullets: [
+        "Completed clinical rotations across Oral Surgery, Endodontics, Prosthodontics, Periodontics, Orthodontics, and Operative Dentistry.",
+        "Assisted in dental and minor oral surgery procedures in a hospital setting, including extractions, third molars, and root procedures.",
+        "Assisted in root canal treatment, crown and bridge, and denture procedures, and performed patient assessments, charting, and radiography support.",
+        "Maintained infection-control and clinical-hygiene standards and delivered patient education and post-treatment instructions."
+      ]}
+    ],
+    education: [
+      { degree: "Bachelor of Dental Surgery (BDS)", school: "College of Medical Sciences, Kathmandu University, Nepal \u2014 Conferred December 2025", period: "" },
+      { degree: "+2 Science (NEB)", school: "Paramount Boarding Higher Secondary School, Nayagam, Butwal, Nepal", period: "" }
+    ],
+    registration: ["**Dental Assistant (DHA) Licence \u2014 TBA** \u2014 Dental Council of Nepal / Department of Health, registered licence holder", "**Nepal Medical Council (NMC)** \u2014 Registered licence holder, Nepal", "**DataFlow Verified \u2014 29377219** \u2014 issued to MOHESR, Abu Dhabi, UAE"],
+    languages: "English \u2013 Professional \u2022 Nepali \u2013 Native \u2022 Hindi \u2013 Native"
+  }
+};
+
+/* ---------- persistence (localStorage, per-profile) ---------- */
+
+const LS_DRAFT = "cvbuilder:draft";
+const LS_ACTIVE = "cvbuilder:active";
+const LS_PROFILE = "cvbuilder:profile:";
+
+function profileKey(id) { return LS_PROFILE + id; }
+
+function saveDraft() {
+  try { localStorage.setItem(LS_DRAFT, JSON.stringify(readData())); } catch (e) {}
+}
+function saveActiveProfile() {
+  const id = localStorage.getItem(LS_ACTIVE);
+  if (id) { try { localStorage.setItem(profileKey(id), JSON.stringify(readData())); } catch (e) {} }
+}
+
+/** Fill the whole form from a data object. */
+function applyData(d) {
+  const set = (id, v) => { const el = document.getElementById(id); if (el) el.value = v || ""; };
+  set("f-name", d.name);
+  set("f-headline", d.headline);
+  set("f-location", d.location);
+  set("f-licence", d.licence);
+  set("f-extra", d.extra);
+  set("f-summary", d.summary);
+  set("f-competencies", (d.competencies || []).join("\n"));
+  set("f-registration", (d.registration || []).join("\n"));
+  set("f-languages", d.languages);
   document.getElementById("exp-list").innerHTML = "";
   document.getElementById("edu-list").innerHTML = "";
-  addExperience({
-    role: "Dental Assistant", org: "Kapilvastu Dental Clinic", location: "Char Number, Kapilvastu, Nepal",
-    period: "September 2025 \u2013 Present", years: "~1.3 year",
-    bullets: [
-      "Provide **chairside assistance** to dentists during general, surgical, and specialist procedures, preparing treatment rooms, instruments, materials, and trays for each appointment.",
-      "Maintain **infection control, sterilization, and CSSD** standards \u2014 safe instrument handling, sterilization flow, and clinical hygiene in line with regulatory requirements.",
-      "Prepare patients for examinations and treatment, ensuring **comfort, readiness, and clear communication**, including management of children and uncooperative patients.",
-      "Assist with **dental radiography** and maintain accurate treatment records, histories, and clinical notes using clinic systems.",
-      "Assist in **orthodontic** (module and wire change) and **surgical** cases, including extractions, denture procedures, and minor oral surgery.",
-      "Monitor dental consumables and equipment, and provide oral-hygiene education and post-treatment instructions to patients."
-    ]
-  });
-  addExperience({
-    role: "Dental Intern (Rotational Internship)", org: "College of Medical Sciences Teaching Hospital", location: "Bharatpur, Chitwan, Nepal",
-    period: "August 2024 \u2013 August 2025", years: "1 year",
-    bullets: [
-      "Completed clinical rotations across Oral Surgery, Endodontics, Prosthodontics, Periodontics, Orthodontics, and Operative Dentistry.",
-      "Assisted in dental and minor oral surgery procedures in a hospital setting, including extractions, third molars, and root procedures.",
-      "Assisted in root canal treatment, crown and bridge, and denture procedures, and performed patient assessments, charting, and radiography support.",
-      "Maintained infection-control and clinical-hygiene standards and delivered patient education and post-treatment instructions."
-    ]
-  });
-  addEducation({ degree: "Bachelor of Dental Surgery (BDS)", school: "College of Medical Sciences, Kathmandu University, Nepal \u2014 Conferred December 2025", period: "" });
-  addEducation({ degree: "+2 Science (NEB)", school: "Paramount Boarding Higher Secondary School, Nayagam, Butwal, Nepal", period: "" });
-  set("f-registration", "**Dental Assistant (DHA) Licence \u2014 TBA** \u2014 Dental Council of Nepal / Department of Health, registered licence holder\n**Nepal Medical Council (NMC)** \u2014 Registered licence holder, Nepal\n**DataFlow Verified \u2014 29377219** \u2014 issued to MOHESR, Abu Dhabi, UAE");
-  set("f-languages", "English \u2013 Professional \u2022 Nepali \u2013 Native \u2022 Hindi \u2013 Native");
+  (d.experience || []).forEach(e => addExperience(e));
+  (d.education || []).forEach(e => addEducation(e));
+}
+
+function loadProfile(id) {
+  saveActiveProfile(); // keep edits to the profile we're leaving
+  let data = null;
+  try { data = JSON.parse(localStorage.getItem(profileKey(id)) || "null"); } catch (e) {}
+  if (!data) data = SEED[id];
+  applyData(data);
+  localStorage.setItem(LS_ACTIVE, id);
+  document.getElementById("profileSelect").value = id;
+  saveDraft();
+  saveActiveProfile();
   renderPreview();
 }
 
-function loadEngineerSample() {
-  const set = (id, v) => { document.getElementById(id).value = v; };
-  set("f-name", "Himalaya Ghimire");
-  set("f-headline", "Enterprise Platform Engineer | AI Platforms \u2022 Distributed Systems \u2022 Cloud-Native");
-  set("f-location", "Bangalore, India");
-  set("f-licence", "8+ Years Experience");
-  set("f-extra", "himalaya.ghimire@gmail.com \u2022 linkedin.com/in/himallaya \u2022 github.com/iceadobe");
-  set("f-summary", "Enterprise platform engineer with 8+ years designing, building, and operating distributed, cloud-native systems in production. Currently architecting an agentic AI platform for enterprise ITSM \u2014 multi-agent orchestration, RAG with citations, tool execution, and full auditability \u2014 while owning LLM hosting and secure model serving on Kubernetes.");
-  set("f-competencies", "AI / LLM Platforms\nAgentic AI & Multi-Agent Orchestration\nDistributed Systems\nCloud-Native Platform Engineering\nRAG & Tool Execution\nAI Observability & Governance");
-  document.getElementById("exp-list").innerHTML = "";
-  document.getElementById("edu-list").innerHTML = "";
-  addExperience({
-    role: "Senior Software Engineer", org: "OpenText (MicroFocus) \u2014 Enterprise IT Operations Software", location: "Bangalore",
-    period: "Apr 2022 \u2013 Present", years: "4+ years",
-    bullets: [
-      "Evolved **Aviator**, OpenText's enterprise AI platform, from a Rasa/IDOL chatbot into production RAG and agentic AI \u2014 serving **20 tenants** at **100\u2013200 AI conversations/minute**.",
-      "Engineered the **RAG retrieval pipeline** over **50K\u2013100K vectorized chunks and 20K\u201330K enterprise entities** \u2014 evaluated BGE and cross-encoder rerankers and tuned ranking parameters.",
-      "Implemented **entitlement-aware retrieval** \u2014 propagated SMAX entitlement metadata into vector-store records so unauthorized content never enters model context.",
-      "Implemented **Bring Your Own Model (BYOM)** \u2014 tenant-level model selection, Vault-based secure credentials, and Gemini integration with enterprise data retained in customer-controlled Milvus.",
-      "Built the **self-hosted LLM serving layer** around vLLM \u2014 inference wrapper, Kubernetes/Helm deployments, ingress, and AWS WAF across hybrid AWS and on-prem environments.",
-      "Developed the **Agentic Tenant Manager** \u2014 synchronous tenant provisioning across **7 downstream services**, supporting **50\u2013100 tenants per SMAX instance** and up to **10,000 users per tenant**."
-    ]
-  });
-  addExperience({
-    role: "Backend / DevOps Engineer", org: "Optum Technologies (UnitedHealth Group) \u2014 Healthcare Technology", location: "Noida",
-    period: "Nov 2020 \u2013 Apr 2022", years: "1.5 years",
-    bullets: [
-      "Migrated scheduling from a proprietary platform to Apache Airflow \u2014 **$100K annual savings**.",
-      "Automated backup and cleanup pipelines \u2014 **$7K yearly infrastructure savings**.",
-      "Established production observability \u2014 log aggregation and alert-driven monitoring."
-    ]
-  });
-  addExperience({
-    role: "Backend / DevOps Engineer", org: "Wipro (HP Enterprise) \u2014 Enterprise Software", location: "",
-    period: "Jun 2018 \u2013 Jul 2020", years: "2 years",
-    bullets: [
-      "Streamlined CI/CD with Jenkins and Ansible \u2014 install time cut from 3 hours to 20 minutes (**89%**).",
-      "Migrated **100+ Jenkins jobs** across **50+ environments** to AWS."
-    ]
-  });
-  addEducation({ degree: "Bachelor of Computer Applications (BCA)", school: "Maharishi Dayanand University", period: "2015\u20132018 \u2014 81% (Distinction)" });
-  set("f-registration", "");
-  set("f-languages", "English \u2013 Professional \u2022 Nepali \u2013 Native \u2022 Hindi \u2013 Professional");
+function resetProfile() {
+  const id = localStorage.getItem(LS_ACTIVE);
+  if (!id) return;
+  applyData(SEED[id]);
+  saveDraft();
+  saveActiveProfile();
   renderPreview();
 }
 
-document.getElementById("sampleSweBtn").addEventListener("click", loadEngineerSample);
-document.getElementById("sampleDentistBtn").addEventListener("click", loadDentistSample);
+function restoreDraft() {
+  let data = null;
+  try { data = JSON.parse(localStorage.getItem(LS_DRAFT) || "null"); } catch (e) {}
+  if (data) {
+    applyData(data);
+    const active = localStorage.getItem(LS_ACTIVE);
+    if (active) document.getElementById("profileSelect").value = active;
+  } else {
+    addExperience();
+    addEducation();
+  }
+  renderPreview();
+}
+
+document.getElementById("profileSelect").addEventListener("change", function () {
+  if (this.value) loadProfile(this.value);
+});
+document.getElementById("resetBtn").addEventListener("click", resetProfile);
 document.getElementById("previewBtn").addEventListener("click", renderPreview);
 document.getElementById("downloadBtn").addEventListener("click", () => { renderPreview(); downloadPDF(); });
-document.getElementById("add-exp").addEventListener("click", () => addExperience());
-document.getElementById("add-edu").addEventListener("click", () => addEducation());
-document.querySelectorAll("input, textarea").forEach(el => el.addEventListener("input", () => {
+document.getElementById("add-exp").addEventListener("click", () => { addExperience(); onChange(); });
+document.getElementById("add-edu").addEventListener("click", () => { addEducation(); onChange(); });
+
+let saveTimer = null;
+function onChange() {
   if (document.getElementById("preview-col").classList.contains("show")) renderPreview();
-}));
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(function () { saveDraft(); saveActiveProfile(); }, 300);
+}
+document.querySelectorAll("input, textarea, select").forEach(el => {
+  el.addEventListener("input", onChange);
+  el.addEventListener("change", onChange);
+});
 window.addEventListener("load", applyScale);
 
-addExperience();
-addEducation();
-renderPreview();
+restoreDraft();
 </script>
 </body>
 </html>

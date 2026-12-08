@@ -276,7 +276,7 @@
 
   modeEl.addEventListener("change", syncMode);
   timing.addEventListener("change", compute);
-  T.live([principal, monthly, rate, years, freq], compute);
+  T.live([principal, monthly, rate, years, freq, modeEl, timing], compute);
   syncMode();
 })();
 </script>
