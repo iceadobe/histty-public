@@ -96,6 +96,7 @@
     background: #fbfcfc;
   }
   textarea { resize: vertical; min-height: 64px; }
+  textarea#f-extra { min-height: 34px; }
   input:focus, textarea:focus { outline: 2px solid var(--accent-soft); border-color: var(--accent); }
   .row { display: flex; gap: 10px; }
   .row > div { flex: 1; }
@@ -143,9 +144,10 @@
   .sheet .headline { font-size: 13px; font-weight: 600; margin-top: 4px; }
   .sheet .contact { font-size: 11.5px; color: var(--muted); margin-top: 6px; }
   .sheet .contact span { margin-right: 14px; }
+  .sheet .contact span.contact-line { display: block; margin-right: 0; }
   .sheet h2 {
     font-size: 11.5px; text-transform: uppercase; letter-spacing: 1.4px;
-    color: var(--accent); border-bottom: 1px solid var(--line);
+    color: var(--accent); border-bottom: 1px solid #cfe0e0;
     padding-bottom: 3px; margin: 10px 0 5px;
   }
   .sheet p { font-size: 12px; text-align: justify; margin-bottom: 4px; }
@@ -225,7 +227,7 @@
         <div><label>Licence / Registration No.</label><input id="f-licence" type="text" placeholder="e.g. DHA Licence No. TBA"/></div>
       </div>
       <label>Verification / Extra Contact Line</label>
-      <input id="f-extra" type="text" placeholder="e.g. NMC Registered &bull; DataFlow Verified"/>
+      <textarea id="f-extra" rows="2" placeholder="e.g. NMC Registered &bull; DataFlow Verified&#10;One item per line (optional)"></textarea>
     </div>
 
     <div class="card">
@@ -318,7 +320,9 @@ function richText(s) {
 
 function renderPreview() {
   const d = readData();
-  const contact = [d.location, d.licence, d.extra].filter(Boolean).map(s => `<span>${esc(s)}</span>`).join("");
+  const extraLines = (d.extra || "").split("\n").map(s => s.trim()).filter(Boolean);
+  const contact = [d.location, d.licence].filter(Boolean).map(s => `<span>${esc(s)}</span>`).join("")
+    + extraLines.map(s => `<span class="contact-line">${esc(s)}</span>`).join("");
   const comp = d.competencies.map(c => `<span>${esc(c)}</span>`).join("");
   const exp = d.experience.map(e => `
     <div class="item">
@@ -486,21 +490,38 @@ function pdfEscape(str) {
   return toWinAnsi(str).replace(/\\/g, "\\\\").replace(/\(/g, "\\(").replace(/\)/g, "\\)");
 }
 
-/* inline bold: split "a **b** c" into runs of {w, b} word tokens */
+/* inline bold: split "a **b** c" into word tokens {w, b, sp}, where sp marks
+   whether a space should precede the token. Splitting on whitespace AND on
+   bold-boundary transitions keeps punctuation (e.g. "Aviator",) glued to its
+   word instead of getting a stray space before it. */
 function richTokens(text) {
-  const toks = [];
+  const seq = [];
   const re = /\*\*(.+?)\*\*/g;
   let last = 0, m;
-  const push = (seg, bold) => {
-    for (const w of seg.split(/\s+/).filter(Boolean)) toks.push({ w, b: bold });
-  };
+  const addPlain = (s) => { for (const ch of s) seq.push({ ch, b: false }); };
   while ((m = re.exec(text))) {
-    if (m.index > last) push(text.slice(last, m.index), false);
-    push(m[1], true);
+    addPlain(text.slice(last, m.index));
+    for (const ch of m[1]) seq.push({ ch, b: true });
     last = m.index + m[0].length;
   }
-  if (last < text.length) push(text.slice(last), false);
-  return toks.length ? toks : [{ w: text, b: false }];
+  addPlain(text.slice(last));
+  const toks = [];
+  let cur = null, pendingSpace = false;
+  for (const { ch, b } of seq) {
+    if (/\s/.test(ch)) {
+      if (cur) { toks.push(cur); cur = null; }
+      pendingSpace = true;
+      continue;
+    }
+    if (!cur || b !== cur.b) {
+      if (cur) toks.push(cur);
+      cur = { w: "", b, sp: toks.length ? pendingSpace : false };
+      pendingSpace = false;
+    }
+    cur.w += ch;
+  }
+  if (cur) toks.push(cur);
+  return toks.length ? toks : [{ w: text, b: false, sp: false }];
 }
 
 function wrapRich(text, size, maxW) {
@@ -508,26 +529,30 @@ function wrapRich(text, size, maxW) {
   const lines = []; let cur = []; let curW = 0;
   for (const tk of toks) {
     const wW = strWidth(tk.w, size, tk.b);
-    const gap = cur.length ? strWidth(" ", size, false) : 0;
+    const gap = (cur.length && tk.sp) ? strWidth(" ", size, false) : 0;
     if (curW + gap + wW > maxW && cur.length) { lines.push(cur); cur = [tk]; curW = wW; }
     else { cur.push(tk); curW += gap + wW; }
   }
   if (cur.length) lines.push(cur);
-  return lines.length ? lines : [[{ w: "", b: false }]];
+  return lines.length ? lines : [[{ w: "", b: false, sp: false }]];
 }
 
 function buildPDF(data) {
-  const PW = 595.28, PH = 841.89, M = 54, BOTTOM = 60;
+  const PW = 595.28, PH = 841.89, M = 54, BOTTOM = 52;
   const CW = PW - 2 * M;
   let ops = [], y = 0;
   const pages = [];
+  let singlePage = true;   // build on one page first, scale to fit
+  let minY = PH;           // lowest ink position used
 
   function newPage() { ops = []; y = PH - M; pages.push(ops); }
-  function ensure(h) { if (y - h < BOTTOM) newPage(); }
+  function ensure(h) { if (!singlePage && y - h < BOTTOM) newPage(); }
   function txt(str, x, yy, size, bold, color) {
+    if (yy < minY) minY = yy;
     ops.push(`BT /${bold ? "F2" : "F1"} ${size} Tf 1 0 0 1 ${x.toFixed(2)} ${yy.toFixed(2)} Tm ${color || "0 0 0"} rg (${pdfEscape(str)}) Tj ET`);
   }
   function line(x1, yy, x2, w, color) {
+    if (yy < minY) minY = yy;
     ops.push(`${color || "0.86 0.86 0.86"} RG ${w} w ${x1} ${yy} m ${x2} ${yy} l S`);
   }
   function wrap(str, size, bold, maxW) {
@@ -543,33 +568,34 @@ function buildPDF(data) {
   }
   function para(str, size, indent, bold) {
     const lines = wrap(str, size, !!bold, CW - indent);
-    ensure(lines.length * (size * 1.32));
-    for (const l of lines) { y -= size * 1.32; txt(l, M + indent, y, size, bold); }
-    y -= 3;
+    ensure(lines.length * (size * 1.35));
+    for (const l of lines) { y -= size * 1.35; txt(l, M + indent, y, size, bold); }
+    y -= 4;
   }
   function heading(title) {
-    ensure(26);
-    y -= 14;
-    txt(title.toUpperCase(), M, y, 9, true, "0.06 0.44 0.44");
-    y -= 5;
-    line(M, y, PW - M, 0.7);
-    y -= 8;
+    ensure(30);
+    y -= 16;
+    txt(title.toUpperCase(), M, y, 9.5, true, "0.06 0.44 0.44");
+    y -= 6;
+    line(M, y, PW - M, 0.7, "0.81 0.88 0.88");
+    y -= 10;
   }
   function richLine(toks, x, yy, size) {
     let cx = x;
-    for (const tk of toks) {
+    toks.forEach((tk, i) => {
+      if (i > 0 && tk.sp) cx += strWidth(" ", size, false);
       txt(tk.w, cx, yy, size, tk.b);
-      cx += strWidth(tk.w + " ", size, tk.b);
-    }
+      cx += strWidth(tk.w, size, tk.b);
+    });
   }
   function bullet(text, size) {
-    const indent = 14;
+    const indent = 16;
     const lines = wrapRich(text, size, CW - indent);
-    ensure(lines.length * (size * 1.32) + 2);
-    y -= size * 1.32;
+    ensure(lines.length * (size * 1.3) + 2);
+    y -= size * 1.3;
     txt("\u2022", M + 3, y, size, false);
     richLine(lines[0], M + indent, y, size);
-    for (let i = 1; i < lines.length; i++) { y -= size * 1.32; richLine(lines[i], M + indent, y, size); }
+    for (let i = 1; i < lines.length; i++) { y -= size * 1.3; richLine(lines[i], M + indent, y, size); }
     y -= 2;
   }
   function pill(text, rightX, yy, size) {
@@ -580,20 +606,26 @@ function buildPDF(data) {
     txt(text, x + padX, yy, size, true, "0.06 0.44 0.44");
   }
 
+  function emitContent() {
   /* header */
   newPage();
   y = PH - M;
-  txt(data.name, M, y, 20, true);
-  y -= 16;
+  txt(data.name, M, y, 22, true);
+  y -= 17;
   txt(data.headline, M, y, 10.5, true);
   y -= 14;
-  const contact = [data.location, data.licence, data.extra].filter(Boolean).join("   ");
-  if (contact) { txt(contact, M, y, 8.5, false, "0.33 0.33 0.33"); y -= 10; }
+  const extraLines = (data.extra || "").split("\n").map(s => s.trim()).filter(Boolean);
+  const contactLines = [[data.location, data.licence].filter(Boolean).join("   "), ...extraLines].filter(Boolean);
+  for (const cl of contactLines) {
+    const cLines = wrap(cl, 8.5, false, CW);
+    for (let i = 0; i < cLines.length; i++) { txt(cLines[i], M, y, 8.5, false, "0.33 0.33 0.33"); if (i < cLines.length - 1) y -= 10; }
+    y -= 10;
+  }
   y -= 4;
   line(M, y, PW - M, 2, "0.06 0.44 0.44");
   y -= 14;
 
-  if (data.summary) { heading("Professional Summary"); para(data.summary, 10, 0); }
+  if (data.summary) { heading("Professional Summary"); para(data.summary, 10.5, 0); }
   if (data.competencies.length) {
     heading("Core Competencies");
     const items = data.competencies;
@@ -601,33 +633,33 @@ function buildPDF(data) {
     const colLines = [[], []];
     let target = [0, 0];
     for (const c of items) {
-      const lines = wrap("\u2022 " + c, 9.5, false, colW - 12);
+      const lines = wrap("\u2022 " + c, 10, false, colW - 12);
       const col = target[0] <= target[1] ? 0 : 1;
-      for (const l of lines) { colLines[col].push(l); target[col] += 12.5; }
+      for (const l of lines) { colLines[col].push(l); target[col] += 14; }
     }
     const maxLines = Math.max(colLines[0].length, colLines[1].length);
-    ensure(maxLines * 12.5 + 6);
+    ensure(maxLines * 14 + 8);
     const startY = y;
     for (let c = 0; c < 2; c++) {
       let yy = startY;
-      for (const l of colLines[c]) { yy -= 12.5; txt(l, M + c * (colW + colGap), yy, 9.5, false); }
+      for (const l of colLines[c]) { yy -= 14; txt(l, M + c * (colW + colGap), yy, 10, false); }
     }
-    y = startY - maxLines * 12.5 - 6;
+    y = startY - maxLines * 14 - 8;
   }
 
   if (data.experience.length) {
     heading("Professional Experience");
     for (const e of data.experience) {
       const title = [e.role, e.org].filter(Boolean).join(" | ") + (e.location ? " - " + e.location : "");
-      const titleLines = wrap(title, 10.5, true, CW - 70);
-      ensure(titleLines.length * 14 + 16);
-      y -= 13;
-      txt(titleLines[0], M, y, 10.5, true);
+      const titleLines = wrap(title, 11, true, CW - 70);
+      ensure(titleLines.length * 15 + 18);
+      y -= 14;
+      txt(titleLines[0], M, y, 11, true);
       if (e.years) pill(e.years, PW - M, y, 8.5);
-      for (let i = 1; i < titleLines.length; i++) { y -= 13; txt(titleLines[i], M, y, 10.5, true); }
-      if (e.period) { y -= 12; txt(e.period, M, y, 9, true, "0.06 0.44 0.44"); }
+      for (let i = 1; i < titleLines.length; i++) { y -= 14; txt(titleLines[i], M, y, 11, true); }
+      if (e.period) { y -= 12; txt(e.period, M, y, 9.5, true, "0.06 0.44 0.44"); }
       y -= 4;
-      for (const b of e.bullets) bullet(b, 9.5);
+      for (const b of e.bullets) bullet(b, 10);
       y -= 6;
     }
   }
@@ -635,33 +667,52 @@ function buildPDF(data) {
   if (data.education.length) {
     heading("Education");
     for (const ed of data.education) {
-      ensure(30);
+      ensure(32);
       y -= 12;
-      txt(ed.degree || "", M, y, 10.5, true);
-      if (ed.period) txt(ed.period, PW - M - strWidth(ed.period, 9, true), y, 9, true, "0.06 0.44 0.44");
-      if (ed.school) { y -= 12; txt(ed.school, M, y, 9, false, "0.33 0.33 0.33"); }
+      txt(ed.degree || "", M, y, 11, true);
+      if (ed.period) txt(ed.period, PW - M - strWidth(ed.period, 9.5, true), y, 9.5, true, "0.06 0.44 0.44");
+      if (ed.school) { y -= 12; txt(ed.school, M, y, 9.5, false, "0.33 0.33 0.33"); }
       y -= 6;
     }
   }
 
   if (data.registration.length) {
     heading("Professional Registration");
-    for (const r of data.registration) bullet(r, 9.5);
+    for (const r of data.registration) bullet(r, 10);
   }
-  if (data.languages) { heading("Languages"); para(data.languages, 10, 0); }
+  if (data.languages) { heading("Languages"); para(data.languages, 10.5, 0); }
+  }
+
+  /* fit-to-page: try a single page first; if it slightly overflows, scale it
+     down to fit one page. If it overflows too much, fall back to natural
+     multi-page breaks at full size. */
+  pages.length = 0; singlePage = true; minY = PH;
+  emitContent();
+  const needed = (PH - M) - minY;
+  const usable = (PH - M) - BOTTOM;
+  let scale = needed > 0 ? Math.min(1, usable / needed) : 1;
+  if (scale < 0.78) {
+    pages.length = 0; singlePage = false; minY = PH;
+    emitContent();
+    scale = 1;
+  }
+  const scalePrefix = scale < 0.999
+    ? `q ${scale.toFixed(4)} 0 0 ${scale.toFixed(4)} ${(M * (1 - scale)).toFixed(2)} ${((PH - M) * (1 - scale)).toFixed(2)} cm\n`
+    : "";
+  const scaleSuffix = scale < 0.999 ? "\nQ" : "";
 
   /* assemble PDF */
-  const fontRes = "<< /F1 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >> /F2 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >> >>";
+  const fontDict = "<< /F1 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >> /F2 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >> >>";
   const objs = [];
   const pageObjNums = pages.map((_, i) => 5 + i * 2);
   objs[1] = "<< /Type /Catalog /Pages 2 0 R >>";
   objs[2] = `<< /Type /Pages /Kids [${pageObjNums.map(n => n + " 0 R").join(" ")}] /Count ${pages.length} >>`;
-  objs[3] = fontRes;
+  objs[3] = `<< /Font ${fontDict} >>`;
   objs[4] = "null";
   pages.forEach((stream, i) => {
     const pageNum = 5 + i * 2, streamNum = 6 + i * 2;
     objs[pageNum] = `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PW} ${PH}] /Resources ${objs[3]} /Contents ${streamNum} 0 R >>`;
-    const s = stream.join("\n");
+    const s = scalePrefix + stream.join("\n") + scaleSuffix;
     objs[streamNum] = `<< /Length ${s.length} >>\nstream\n${s}\nendstream`;
   });
 
