@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
-<title>CV Builder – Download PDF | histty.in</title>
+<title>CV Builder | histty.in</title>
 <style>
   :root {
     --accent: #0f6f6f;
@@ -33,6 +33,9 @@
   .topbar h1 { font-size: 18px; color: var(--accent); }
   .topbar .sub { font-size: 12px; color: var(--muted); }
   .actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
+  .actions .action-label { display: inline-flex; align-items: center; justify-content: center; flex: 1 1 auto; padding: 8px 12px; font-size: 13px; font-weight: 600; border: 1px solid var(--accent); border-radius: 6px; cursor: pointer; }
+  .export-status { flex-basis: 100%; font-size: 11px; color: var(--muted); text-align: right; }
+  .export-status.error { color: #b03a3a; }
   button {
     font: inherit;
     font-size: 13px;
@@ -85,6 +88,10 @@
     padding-bottom: 4px;
     margin-bottom: 10px;
   }
+  .checklist { list-style: none; display: grid; gap: 7px; }
+  .checklist li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 5px; font-size: 12px; }
+  .checklist li span:last-child { color: #b03a3a; text-align: right; }
+  .checklist li.complete span:last-child { color: var(--accent); }
   label { display: block; font-size: 11.5px; font-weight: 600; color: var(--muted); margin: 8px 0 3px; }
   input[type="text"], textarea {
     width: 100%;
@@ -128,9 +135,15 @@
     font-size: 12px;
   }
   .hint { font-size: 11px; color: var(--muted); margin-top: 6px; }
+  .photo-controls { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
+  .photo-controls img { width: 60px; height: 80px; object-fit: cover; border: 1px solid var(--line); border-radius: 5px; }
+  .photo-controls img[hidden], .photo-controls button[hidden] { display: none; }
+  .photo-controls button { font-size: 12px; padding: 6px 10px; }
+  .photo-status.error { color: #b03a3a; }
   /* Preview sheet — always true A4 size (matches the downloaded PDF) */
   .sheet {
     width: 210mm;
+    min-height: 297mm;
     background: #fff;
     box-shadow: 0 4px 18px rgba(0,0,0,.15);
     padding: 12mm 13mm 10mm;
@@ -140,6 +153,9 @@
     transform-origin: top left;
   }
   .sheet header { border-bottom: 2px solid var(--accent); padding-bottom: 8px; margin-bottom: 10px; }
+  .sheet header.with-photo { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+  .sheet .identity { flex: 1; min-width: 0; }
+  .sheet .profile-photo { flex: 0 0 auto; width: 26mm; height: 34.67mm; object-fit: cover; border: 1px solid var(--line); border-radius: 3px; }
   .sheet h1 { font-size: 24px; color: var(--accent); letter-spacing: .3px; }
   .sheet .headline { font-size: 13px; font-weight: 600; margin-top: 4px; }
   .sheet .contact { font-size: 11.5px; color: var(--muted); margin-top: 6px; }
@@ -188,6 +204,7 @@
     .topbar h1 { font-size: 16px; }
     .actions { width: 100%; }
     .actions button { flex: 1 1 auto; padding: 8px 10px; font-size: 12px; }
+    .actions .action-label { padding: 8px 10px; font-size: 12px; }
     .card { padding: 14px 14px; }
     /* stack paired fields so inputs stay tappable */
     .row { flex-direction: column; gap: 0; }
@@ -199,7 +216,7 @@
 <div class="topbar">
   <div>
     <h1>CV Builder</h1>
-    <div class="sub">Fill the fields, preview, and download a PDF &mdash; saved only in your browser, never uploaded.</div>
+    <div class="sub">Open a print-ready copy and choose Save as PDF in your browser. Your resume stays in this browser.</div>
   </div>
   <div class="actions">
     <a class="btn-ghost" href="/tools/" style="display:inline-flex;align-items:center;text-decoration:none;">&larr; All tools</a>
@@ -210,12 +227,21 @@
     </select>
     <button class="btn-ghost" id="resetBtn" type="button" title="Reset the loaded profile to its example">Reset</button>
     <button class="btn-ghost" id="previewBtn" type="button">Preview</button>
-    <button class="btn-primary" id="downloadBtn" type="button">Download PDF</button>
+    <button class="btn-primary" id="downloadBtn" type="button">Print / Save as PDF</button>
+    <button class="btn-ghost" id="backupExportBtn" type="button">Export Backup</button>
+    <label class="btn-ghost action-label" for="backupImportInput">Import Backup</label>
+    <input id="backupImportInput" type="file" accept=".json,application/json" hidden/>
+    <span class="export-status" id="exportStatus" role="status" aria-live="polite" hidden></span>
   </div>
 </div>
 
 <div class="layout">
   <div class="form-col">
+    <div class="card" aria-labelledby="checklistHeading">
+      <h2 id="checklistHeading">Resume completeness</h2>
+      <p class="hint" id="checklistSummary">Optional guidance based on the fields you have filled in.</p>
+      <ul class="checklist" id="completenessList" aria-live="polite"></ul>
+    </div>
     <div class="card">
       <h2>Basics</h2>
       <label>Full Name</label>
@@ -228,6 +254,14 @@
       </div>
       <label>Verification / Extra Contact Line</label>
       <textarea id="f-extra" rows="2" placeholder="e.g. NMC Registered &bull; DataFlow Verified&#10;One item per line (optional)"></textarea>
+      <label for="f-photo">Profile Photo (optional)</label>
+      <input id="f-photo" type="file" accept="image/jpeg,image/png,image/webp"/>
+      <div class="hint">JPEG, PNG, or WebP. Maximum file size: 5 MB.</div>
+      <div class="photo-controls">
+        <img id="photo-thumb" alt="Selected profile photo" hidden/>
+        <button class="btn-ghost" id="remove-photo" type="button" hidden>Remove photo</button>
+      </div>
+      <p class="hint photo-status" id="photo-status" role="status" aria-live="polite"></p>
     </div>
 
     <div class="card">
@@ -277,6 +311,13 @@
 <script>
 "use strict";
 
+const PHOTO_MAX_BYTES = 5 * 1024 * 1024;
+const PHOTO_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
+const BACKUP_FORMAT = "histty-resume-builder";
+const BACKUP_VERSION = 1;
+let photoData = "";
+let photoSelection = 0;
+
 /* ---------- data model ---------- */
 
 function readData() {
@@ -303,8 +344,170 @@ function readData() {
       period: e.querySelector("[data-period]").value.trim()
     })).filter(e => e.degree || e.school),
     registration: val("f-registration").split("\n").map(s => s.trim()).filter(Boolean),
+    photo: photoData,
     languages: val("f-languages")
   };
+}
+
+function setPhotoStatus(message, isError = false) {
+  const status = document.getElementById("photo-status");
+  status.textContent = message;
+  status.classList.toggle("error", isError);
+}
+
+function rejectPhotoSelection(input, selection, message) {
+  if (selection !== photoSelection) return;
+  input.value = "";
+  setPhotoStatus(message, true);
+}
+
+async function handlePhotoSelection(event) {
+  const input = event.currentTarget;
+  const file = input.files && input.files[0];
+  if (!file) return;
+
+  const selection = ++photoSelection;
+  if (!PHOTO_TYPES.has(file.type)) {
+    rejectPhotoSelection(input, selection, "Choose a JPEG, PNG, or WebP image.");
+    return;
+  }
+  if (file.size > PHOTO_MAX_BYTES) {
+    rejectPhotoSelection(input, selection, "The image must be 5 MB or smaller.");
+    return;
+  }
+
+  let bitmap;
+  try {
+    bitmap = await createImageBitmap(file);
+  } catch {
+    rejectPhotoSelection(input, selection, "This image could not be opened. Choose another file.");
+    return;
+  }
+  if (selection !== photoSelection) {
+    bitmap.close();
+    return;
+  }
+  if (!bitmap.width || !bitmap.height) {
+    bitmap.close();
+    rejectPhotoSelection(input, selection, "This image has invalid dimensions. Choose another file.");
+    return;
+  }
+
+  const scale = Math.min(1, 900 / bitmap.width, 1200 / bitmap.height);
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+  canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+  const context = canvas.getContext("2d");
+  if (!context) {
+    bitmap.close();
+    rejectPhotoSelection(input, selection, "The image could not be prepared. Choose another file.");
+    return;
+  }
+
+  context.fillStyle = "#fff";
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close();
+
+  try {
+    const data = canvas.toDataURL("image/jpeg", 0.85);
+    if (selection !== photoSelection) return;
+    if (data === "data:,") {
+      rejectPhotoSelection(input, selection, "The image could not be prepared. Choose another file.");
+      return;
+    }
+
+    photoData = data;
+    document.getElementById("photo-thumb").src = data;
+    document.getElementById("photo-thumb").hidden = false;
+    document.getElementById("remove-photo").hidden = false;
+    input.value = "";
+    setPhotoStatus("Photo ready.");
+    onChange();
+  } catch {
+    rejectPhotoSelection(input, selection, "The image could not be prepared. Choose another file.");
+  }
+}
+
+function removePhoto() {
+  photoSelection++;
+  photoData = "";
+  const thumb = document.getElementById("photo-thumb");
+  thumb.removeAttribute("src");
+  thumb.hidden = true;
+  document.getElementById("remove-photo").hidden = true;
+  document.getElementById("f-photo").value = "";
+  setPhotoStatus("Photo removed.");
+  onChange();
+}
+
+function isPhotoDataUrl(value) {
+  return typeof value === "string" && /^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(value);
+}
+
+function validateResumeBackup(payload) {
+  if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+    throw new Error("The selected file is not a resume backup.");
+  }
+  if (payload.format !== BACKUP_FORMAT || payload.version !== BACKUP_VERSION) {
+    throw new Error("This resume backup format or version is not supported.");
+  }
+
+  const data = payload.resume;
+  if (!data || typeof data !== "object" || Array.isArray(data)) {
+    throw new Error("The backup is missing resume data.");
+  }
+
+  const stringFields = ["name", "headline", "location", "licence", "extra", "summary", "languages"];
+  if (stringFields.some(field => typeof data[field] !== "string")) {
+    throw new Error("The backup contains missing or invalid resume fields.");
+  }
+  const stringArrays = ["competencies", "registration"];
+  if (stringArrays.some(field => !Array.isArray(data[field]) || data[field].some(value => typeof value !== "string"))) {
+    throw new Error("The backup contains an invalid list of resume details.");
+  }
+
+  const experienceFields = ["role", "org", "location", "period", "years"];
+  if (!Array.isArray(data.experience) || data.experience.some(entry =>
+    !entry || typeof entry !== "object" || Array.isArray(entry)
+      || experienceFields.some(field => typeof entry[field] !== "string")
+      || !Array.isArray(entry.bullets) || entry.bullets.some(value => typeof value !== "string")
+  )) {
+    throw new Error("The backup contains invalid experience details.");
+  }
+  const educationFields = ["degree", "school", "period"];
+  if (!Array.isArray(data.education) || data.education.some(entry =>
+    !entry || typeof entry !== "object" || Array.isArray(entry)
+      || educationFields.some(field => typeof entry[field] !== "string")
+  )) {
+    throw new Error("The backup contains invalid education details.");
+  }
+
+  const photo = data.photo === undefined ? "" : data.photo;
+  if (typeof photo !== "string" || (photo !== "" && !isPhotoDataUrl(photo))) {
+    throw new Error("The backup contains an invalid profile photo.");
+  }
+  return { ...data, photo };
+}
+
+function applyPhoto(value) {
+  const invalidPhoto = value && !isPhotoDataUrl(value);
+  photoData = invalidPhoto ? "" : (value || "");
+  const thumb = document.getElementById("photo-thumb");
+  const removeButton = document.getElementById("remove-photo");
+  document.getElementById("f-photo").value = "";
+  if (photoData) {
+    thumb.src = photoData;
+    thumb.hidden = false;
+    removeButton.hidden = false;
+    setPhotoStatus("Photo loaded for this resume.");
+  } else {
+    thumb.removeAttribute("src");
+    thumb.hidden = true;
+    removeButton.hidden = true;
+    setPhotoStatus(invalidPhoto ? "The saved photo is invalid and was ignored." : "");
+    if (invalidPhoto) document.getElementById("photo-status").classList.add("error");
+  }
 }
 
 /* ---------- preview ---------- */
@@ -313,9 +516,34 @@ function esc(s) {
   return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
 
+function escAttr(s) {
+  return esc(s).replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
+
 /* escape, then turn **text** into <strong>text</strong> */
 function richText(s) {
   return esc(s).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
+}
+
+function renderCompletenessChecklist() {
+  const entries = [...document.querySelectorAll("#exp-list .entry")];
+  const checks = [
+    { label: "Full name", action: "Add your full name.", complete: !!document.getElementById("f-name").value.trim() },
+    { label: "Professional headline", action: "Add a professional headline.", complete: !!document.getElementById("f-headline").value.trim() },
+    { label: "Location or contact", action: "Add a location or contact line.", complete: !!(document.getElementById("f-location").value.trim() || document.getElementById("f-extra").value.trim()) },
+    { label: "Professional summary", action: "Add a professional summary.", complete: !!document.getElementById("f-summary").value.trim() },
+    { label: "Work experience", action: "Add a work experience entry.", complete: entries.some(entry => entry.querySelector("[data-role]").value.trim() || entry.querySelector("[data-org]").value.trim()) },
+    { label: "Achievement bullets", action: "Add achievement bullets to an experience entry.", complete: entries.some(entry => entry.querySelector("[data-bullets]").value.split("\n").some(bullet => bullet.trim())) }
+  ];
+  const list = document.getElementById("completenessList");
+  list.innerHTML = checks.map(check => `
+    <li class="${check.complete ? "complete" : "missing"}">
+      <span>${check.label}</span>
+      <span>${check.complete ? "Added" : check.action}</span>
+    </li>`).join("");
+  document.getElementById("checklistSummary").textContent = checks.every(check => check.complete)
+    ? "Core resume details are present."
+    : "Optional guidance based on the fields you have filled in.";
 }
 
 function renderPreview() {
@@ -342,11 +570,17 @@ function renderPreview() {
       <div class="sub">${esc(e.school)}</div>
     </div>`).join("");
   const reg = d.registration.map(r => `<li>${richText(r)}</li>`).join("");
+  const photo = isPhotoDataUrl(d.photo)
+    ? `<img class="profile-photo" src="${escAttr(d.photo)}" alt="Profile photo of ${escAttr(d.name)}"/>`
+    : "";
   document.getElementById("sheet").innerHTML = `
-    <header>
-      <h1>${esc(d.name)}</h1>
-      <div class="headline">${esc(d.headline)}</div>
-      <div class="contact">${contact}</div>
+    <header${photo ? ' class="with-photo"' : ""}>
+      <div class="identity">
+        <h1>${esc(d.name)}</h1>
+        <div class="headline">${esc(d.headline)}</div>
+        <div class="contact">${contact}</div>
+      </div>
+      ${photo}
     </header>
     ${d.summary ? `<h2>Professional Summary</h2><p>${esc(d.summary)}</p>` : ""}
     ${comp ? `<h2>Core Competencies</h2><div class="comp">${comp}</div>` : ""}
@@ -356,6 +590,7 @@ function renderPreview() {
     ${d.languages ? `<h2>Languages</h2><p>${esc(d.languages)}</p>` : ""}`;
   document.getElementById("preview-col").classList.add("show");
   applyScale();
+  renderCompletenessChecklist();
 }
 
 /* ---------- preview scaling (full-size A4; optional fit-to-width on mobile) ---------- */
@@ -411,7 +646,10 @@ function addExperience(prep) {
     </div>
     <label>Achievements (one per line)</label>
     <textarea data-bullets rows="4" placeholder="One bullet per line. Start with an action verb."></textarea>`;
-  div.querySelector(".remove").onclick = () => div.remove();
+  div.querySelector(".remove").onclick = () => {
+    div.remove();
+    onChange();
+  };
   if (prep) {
     div.querySelector("[data-role]").value = prep.role || "";
     div.querySelector("[data-org]").value = prep.org || "";
@@ -443,310 +681,130 @@ function addEducation(prep) {
   document.getElementById("edu-list").appendChild(div);
 }
 
-/* ---------- vanilla PDF writer (Helvetica, A4, multi-page) ---------- */
-
-const W_H = [
-  278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,
-  556,556,556,556,556,556,556,556,556,556,278,278,584,584,584,555,
-  1015,667,667,722,722,667,611,778,722,278,556,722,611,833,722,778,
-  667,778,722,667,611,722,667,944,667,667,611,278,278,278,469,556,
-  333,556,556,500,556,556,333,556,556,278,278,556,278,833,556,556,
-  556,556,333,500,278,556,500,778,556,500,500,334,260,334,584
-];
-const W_B = [
-  278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,
-  556,556,556,556,556,556,556,556,556,556,278,278,584,584,584,555,
-  1015,722,722,722,722,667,611,778,722,278,556,722,611,833,722,800,
-  667,800,722,667,611,722,667,944,667,667,611,278,278,278,469,556,
-  333,556,611,556,611,556,333,611,611,278,278,556,278,889,611,611,
-  611,611,389,556,333,611,556,778,556,556,500,389,260,389,584
-];
-
-const UNI_MAP = { 0x2013: 150, 0x2014: 151, 0x2018: 145, 0x2019: 146, 0x201C: 147, 0x201D: 148, 0x2022: 149, 0x2026: 133, 0x00A0: 32 };
-
-function toWinAnsi(str) {
-  let out = "";
-  for (const ch of str) {
-    let c = ch.codePointAt(0);
-    if (UNI_MAP[c] !== undefined) c = UNI_MAP[c];
-    if (c < 32 || c > 255) c = 63; // '?'
-    out += String.fromCharCode(c);
-  }
-  return out;
+function setExportStatus(message, isError = false) {
+  const status = document.getElementById("exportStatus");
+  status.textContent = message;
+  status.hidden = !message;
+  status.classList.toggle("error", isError);
 }
 
-function strWidth(str, size, bold) {
-  const table = bold ? W_B : W_H;
-  const s = toWinAnsi(str);
-  let w = 0;
-  for (let i = 0; i < s.length; i++) {
-    const c = s.charCodeAt(i);
-    w += (table[Math.min(Math.max(c - 32, 0), table.length - 1)] || 556);
-  }
-  return w * size / 1000;
-}
-
-function pdfEscape(str) {
-  return toWinAnsi(str).replace(/\\/g, "\\\\").replace(/\(/g, "\\(").replace(/\)/g, "\\)");
-}
-
-/* inline bold: split "a **b** c" into word tokens {w, b, sp}, where sp marks
-   whether a space should precede the token. Splitting on whitespace AND on
-   bold-boundary transitions keeps punctuation (e.g. "Aviator",) glued to its
-   word instead of getting a stray space before it. */
-function richTokens(text) {
-  const seq = [];
-  const re = /\*\*(.+?)\*\*/g;
-  let last = 0, m;
-  const addPlain = (s) => { for (const ch of s) seq.push({ ch, b: false }); };
-  while ((m = re.exec(text))) {
-    addPlain(text.slice(last, m.index));
-    for (const ch of m[1]) seq.push({ ch, b: true });
-    last = m.index + m[0].length;
-  }
-  addPlain(text.slice(last));
-  const toks = [];
-  let cur = null, pendingSpace = false;
-  for (const { ch, b } of seq) {
-    if (/\s/.test(ch)) {
-      if (cur) { toks.push(cur); cur = null; }
-      pendingSpace = true;
-      continue;
-    }
-    if (!cur || b !== cur.b) {
-      if (cur) toks.push(cur);
-      cur = { w: "", b, sp: toks.length ? pendingSpace : false };
-      pendingSpace = false;
-    }
-    cur.w += ch;
-  }
-  if (cur) toks.push(cur);
-  return toks.length ? toks : [{ w: text, b: false, sp: false }];
-}
-
-function wrapRich(text, size, maxW) {
-  const toks = richTokens(text);
-  const lines = []; let cur = []; let curW = 0;
-  for (const tk of toks) {
-    const wW = strWidth(tk.w, size, tk.b);
-    const gap = (cur.length && tk.sp) ? strWidth(" ", size, false) : 0;
-    if (curW + gap + wW > maxW && cur.length) { lines.push(cur); cur = [tk]; curW = wW; }
-    else { cur.push(tk); curW += gap + wW; }
-  }
-  if (cur.length) lines.push(cur);
-  return lines.length ? lines : [[{ w: "", b: false, sp: false }]];
-}
-
-function buildPDF(data) {
-  const PW = 595.28, PH = 841.89, M = 54, BOTTOM = 52;
-  const CW = PW - 2 * M;
-  let ops = [], y = 0;
-  const pages = [];
-  let singlePage = true;   // build on one page first, scale to fit
-  let minY = PH;           // lowest ink position used
-
-  function newPage() { ops = []; y = PH - M; pages.push(ops); }
-  function ensure(h) { if (!singlePage && y - h < BOTTOM) newPage(); }
-  function txt(str, x, yy, size, bold, color) {
-    if (yy < minY) minY = yy;
-    ops.push(`BT /${bold ? "F2" : "F1"} ${size} Tf 1 0 0 1 ${x.toFixed(2)} ${yy.toFixed(2)} Tm ${color || "0 0 0"} rg (${pdfEscape(str)}) Tj ET`);
-  }
-  function line(x1, yy, x2, w, color) {
-    if (yy < minY) minY = yy;
-    ops.push(`${color || "0.86 0.86 0.86"} RG ${w} w ${x1} ${yy} m ${x2} ${yy} l S`);
-  }
-  function wrap(str, size, bold, maxW) {
-    const words = str.split(/\s+/).filter(Boolean);
-    const lines = []; let cur = "";
-    for (const w of words) {
-      const test = cur ? cur + " " + w : w;
-      if (strWidth(test, size, bold) > maxW && cur) { lines.push(cur); cur = w; }
-      else cur = test;
-    }
-    if (cur) lines.push(cur);
-    return lines.length ? lines : [""];
-  }
-  function para(str, size, indent, bold) {
-    const lines = wrap(str, size, !!bold, CW - indent);
-    ensure(lines.length * (size * 1.35));
-    for (const l of lines) { y -= size * 1.35; txt(l, M + indent, y, size, bold); }
-    y -= 4;
-  }
-  function heading(title) {
-    ensure(30);
-    y -= 16;
-    txt(title.toUpperCase(), M, y, 9.5, true, "0.06 0.44 0.44");
-    y -= 6;
-    line(M, y, PW - M, 0.7, "0.81 0.88 0.88");
-    y -= 10;
-  }
-  function richLine(toks, x, yy, size) {
-    let cx = x;
-    toks.forEach((tk, i) => {
-      if (i > 0 && tk.sp) cx += strWidth(" ", size, false);
-      txt(tk.w, cx, yy, size, tk.b);
-      cx += strWidth(tk.w, size, tk.b);
-    });
-  }
-  function bullet(text, size) {
-    const indent = 16;
-    const lines = wrapRich(text, size, CW - indent);
-    ensure(lines.length * (size * 1.3) + 2);
-    y -= size * 1.3;
-    txt("\u2022", M + 3, y, size, false);
-    richLine(lines[0], M + indent, y, size);
-    for (let i = 1; i < lines.length; i++) { y -= size * 1.3; richLine(lines[i], M + indent, y, size); }
-    y -= 2;
-  }
-  function pill(text, rightX, yy, size) {
-    const padX = 6, h = size + 5;
-    const w = strWidth(text, size, true) + padX * 2;
-    const x = rightX - w;
-    ops.push(`0.90 0.95 0.95 rg 0.75 0.88 0.88 RG 0.7 w ${x.toFixed(2)} ${(yy - 3).toFixed(2)} ${w.toFixed(2)} ${h} re f S`);
-    txt(text, x + padX, yy, size, true, "0.06 0.44 0.44");
-  }
-
-  function emitContent() {
-  /* header */
-  newPage();
-  y = PH - M;
-  txt(data.name, M, y, 22, true);
-  y -= 17;
-  txt(data.headline, M, y, 10.5, true);
-  y -= 14;
-  const extraLines = (data.extra || "").split("\n").map(s => s.trim()).filter(Boolean);
-  const contactLines = [[data.location, data.licence].filter(Boolean).join("   "), ...extraLines].filter(Boolean);
-  for (const cl of contactLines) {
-    const cLines = wrap(cl, 8.5, false, CW);
-    for (let i = 0; i < cLines.length; i++) { txt(cLines[i], M, y, 8.5, false, "0.33 0.33 0.33"); if (i < cLines.length - 1) y -= 10; }
-    y -= 10;
-  }
-  y -= 4;
-  line(M, y, PW - M, 2, "0.06 0.44 0.44");
-  y -= 14;
-
-  if (data.summary) { heading("Professional Summary"); para(data.summary, 10.5, 0); }
-  if (data.competencies.length) {
-    heading("Core Competencies");
-    const items = data.competencies;
-    const colGap = 18, cols = 2, colW = (CW - colGap) / cols;
-    const colLines = [[], []];
-    let target = [0, 0];
-    for (const c of items) {
-      const lines = wrap("\u2022 " + c, 10, false, colW - 12);
-      const col = target[0] <= target[1] ? 0 : 1;
-      for (const l of lines) { colLines[col].push(l); target[col] += 14; }
-    }
-    const maxLines = Math.max(colLines[0].length, colLines[1].length);
-    ensure(maxLines * 14 + 8);
-    const startY = y;
-    for (let c = 0; c < 2; c++) {
-      let yy = startY;
-      for (const l of colLines[c]) { yy -= 14; txt(l, M + c * (colW + colGap), yy, 10, false); }
-    }
-    y = startY - maxLines * 14 - 8;
-  }
-
-  if (data.experience.length) {
-    heading("Professional Experience");
-    for (const e of data.experience) {
-      const title = [e.role, e.org].filter(Boolean).join(" | ") + (e.location ? " - " + e.location : "");
-      const titleLines = wrap(title, 11, true, CW - 70);
-      ensure(titleLines.length * 15 + 18);
-      y -= 14;
-      txt(titleLines[0], M, y, 11, true);
-      if (e.years) pill(e.years, PW - M, y, 8.5);
-      for (let i = 1; i < titleLines.length; i++) { y -= 14; txt(titleLines[i], M, y, 11, true); }
-      if (e.period) { y -= 12; txt(e.period, M, y, 9.5, true, "0.06 0.44 0.44"); }
-      y -= 4;
-      for (const b of e.bullets) bullet(b, 10);
-      y -= 6;
-    }
-  }
-
-  if (data.education.length) {
-    heading("Education");
-    for (const ed of data.education) {
-      ensure(32);
-      y -= 12;
-      txt(ed.degree || "", M, y, 11, true);
-      if (ed.period) txt(ed.period, PW - M - strWidth(ed.period, 9.5, true), y, 9.5, true, "0.06 0.44 0.44");
-      if (ed.school) { y -= 12; txt(ed.school, M, y, 9.5, false, "0.33 0.33 0.33"); }
-      y -= 6;
-    }
-  }
-
-  if (data.registration.length) {
-    heading("Professional Registration");
-    for (const r of data.registration) bullet(r, 10);
-  }
-  if (data.languages) { heading("Languages"); para(data.languages, 10.5, 0); }
-  }
-
-  /* fit-to-page: try a single page first; if it slightly overflows, scale it
-     down to fit one page. If it overflows too much, fall back to natural
-     multi-page breaks at full size. */
-  pages.length = 0; singlePage = true; minY = PH;
-  emitContent();
-  const needed = (PH - M) - minY;
-  const usable = (PH - M) - BOTTOM;
-  let scale = needed > 0 ? Math.min(1, usable / needed) : 1;
-  if (scale < 0.78) {
-    pages.length = 0; singlePage = false; minY = PH;
-    emitContent();
-    scale = 1;
-  }
-  const scalePrefix = scale < 0.999
-    ? `q ${scale.toFixed(4)} 0 0 ${scale.toFixed(4)} ${(M * (1 - scale)).toFixed(2)} ${((PH - M) * (1 - scale)).toFixed(2)} cm\n`
-    : "";
-  const scaleSuffix = scale < 0.999 ? "\nQ" : "";
-
-  /* assemble PDF */
-  const fontDict = "<< /F1 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >> /F2 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >> >>";
-  const objs = [];
-  const pageObjNums = pages.map((_, i) => 5 + i * 2);
-  objs[1] = "<< /Type /Catalog /Pages 2 0 R >>";
-  objs[2] = `<< /Type /Pages /Kids [${pageObjNums.map(n => n + " 0 R").join(" ")}] /Count ${pages.length} >>`;
-  objs[3] = `<< /Font ${fontDict} >>`;
-  objs[4] = "null";
-  pages.forEach((stream, i) => {
-    const pageNum = 5 + i * 2, streamNum = 6 + i * 2;
-    objs[pageNum] = `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PW} ${PH}] /Resources ${objs[3]} /Contents ${streamNum} 0 R >>`;
-    const s = scalePrefix + stream.join("\n") + scaleSuffix;
-    objs[streamNum] = `<< /Length ${s.length} >>\nstream\n${s}\nendstream`;
-  });
-
-  let pdf = "%PDF-1.4\n";
-  const offsets = [0];
-  for (let i = 1; i < objs.length; i++) {
-    offsets[i] = pdf.length;
-    pdf += `${i} 0 obj\n${objs[i]}\nendobj\n`;
-  }
-  const xref = pdf.length;
-  pdf += `xref\n0 ${objs.length}\n0000000000 65535 f \n`;
-  for (let i = 1; i < objs.length; i++) pdf += String(offsets[i]).padStart(10, "0") + " 00000 n \n";
-  pdf += `trailer\n<< /Size ${objs.length} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`;
-
-  const bytes = new Uint8Array(pdf.length);
-  for (let i = 0; i < pdf.length; i++) bytes[i] = pdf.charCodeAt(i) & 0xff;
-  return bytes;
-}
-
-/* ---------- wiring ---------- */
-
-function downloadPDF() {
-  const d = readData();
-  const bytes = buildPDF(d);
-  const blob = new Blob([bytes], { type: "application/pdf" });
+function exportResumeBackup() {
+  const data = readData();
+  const backup = { format: BACKUP_FORMAT, version: BACKUP_VERSION, resume: data };
+  const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
-  const slug = (d.name || "cv").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "cv";
+  const slug = (data.name || "resume").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "resume";
   a.href = url;
-  a.download = `${slug}-cv.pdf`;
+  a.download = `${slug}-resume.json`;
   document.body.appendChild(a);
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 2000);
+  setExportStatus("Resume backup downloaded.");
+}
+
+async function importResumeBackup(event) {
+  const input = event.currentTarget;
+  const file = input.files && input.files[0];
+  if (!file) return;
+
+  let text;
+  try {
+    text = await file.text();
+  } catch {
+    setExportStatus("The selected backup file could not be read.", true);
+    input.value = "";
+    return;
+  }
+
+  let payload;
+  try {
+    payload = JSON.parse(text);
+  } catch {
+    setExportStatus("The selected file is not valid JSON.", true);
+    input.value = "";
+    return;
+  }
+
+  let data;
+  try {
+    data = validateResumeBackup(payload);
+  } catch (error) {
+    setExportStatus(error.message, true);
+    input.value = "";
+    return;
+  }
+
+  applyData(data);
+  renderPreview();
+  saveDraft();
+  saveActiveProfile();
+  setExportStatus("Resume backup imported.");
+  input.value = "";
+}
+
+function openPrintView() {
+  renderPreview();
+  const printWindow = window.open("", "_blank");
+  if (!printWindow) {
+    setExportStatus("Your browser blocked the print tab. Allow pop-ups for this site, then try again.");
+    return;
+  }
+
+  setExportStatus("");
+  printWindow.opener = null;
+  const styles = document.querySelector("style").textContent;
+  const resume = document.getElementById("sheet").outerHTML;
+  printWindow.document.open();
+  printWindow.document.write(`<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Resume | Print / Save as PDF</title>
+  <style>
+    ${styles}
+    body.print-document { min-height: 100vh; background: #e9ecef; }
+    .print-toolbar { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: center; gap: 12px; padding: 12px 16px; background: #fff; border-bottom: 2px solid #0f6f6f; }
+    .print-toolbar button { background: #0f6f6f; color: #fff; }
+    .print-toolbar p { color: #555; font-size: 12px; }
+    .print-status { color: #b03a3a !important; }
+    .print-content { display: flex; justify-content: center; padding: 20px; }
+    .print-document #sheet { min-height: 297mm; margin: 0 auto; transform: none !important; }
+    @media print {
+      @page { size: A4 portrait; margin: 0; }
+      html, body.print-document { width: 210mm; min-height: 0; margin: 0 !important; background: #fff !important; }
+      .print-toolbar { display: none !important; }
+      .print-content { display: block; padding: 0 !important; }
+      .print-document #sheet { width: 210mm !important; min-height: 297mm; margin: 0 !important; padding: 12mm 13mm 10mm; box-shadow: none !important; transform: none !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .print-document .sheet header, .print-document .sheet h2, .print-document .sheet .item { break-inside: avoid; page-break-inside: avoid; }
+      .print-document .sheet h2 { break-after: avoid-page; page-break-after: avoid; }
+      .print-document .sheet p, .print-document .sheet li { orphans: 3; widows: 3; }
+    }
+  </style>
+</head>
+<body class="print-document">
+  <div class="print-toolbar">
+    <button id="printButton" type="button" disabled>Print / Save as PDF</button>
+    <p id="printStatus" role="status" aria-live="polite">Preparing resume…</p>
+  </div>
+  <main class="print-content">${resume}</main>
+  <script>
+    const printButton = document.getElementById("printButton");
+    const printStatus = document.getElementById("printStatus");
+    Promise.all(Array.from(document.images, image => image.decode())).then(() => {
+      printButton.disabled = false;
+      printStatus.textContent = "Choose Print / Save as PDF, then select Save as PDF. For best layout, use A4 paper and default margins.";
+    }).catch(() => {
+      printStatus.textContent = "A resume image could not be loaded. Return to the builder and select it again.";
+      printStatus.classList.add("print-status");
+    });
+    printButton.addEventListener("click", () => window.print());
+  <\/script>
+</body>
+</html>`);
+  printWindow.document.close();
 }
 
 /* ---------- seed examples (plain data, applied via applyData) ---------- */
@@ -790,19 +848,14 @@ const SEED = {
     headline: "DHA Licensed Dental Assistant | Chairside Support, Infection Control & Patient Care",
     location: "Kapilvastu, Nepal",
     licence: "DHA Licence No. TBA",
-    extra: "Nepal Medical Council (NMC) Registered \u2022 DataFlow Verified \u2013 29377219",
-    summary: "DHA-licensed Dental Assistant with a Bachelor of Dental Surgery (BDS) and hands-on clinical experience across dental clinic and hospital environments. Skilled in chairside assistance, treatment-room and instrument preparation, sterilization and infection control, patient comfort, dental radiography assistance, and accurate clinical documentation. Confident working with children and uncooperative patients, and experienced in supporting dentists during general, surgical, and specialist procedures while maintaining patient safety and regulatory compliance.",
-    competencies: ["Chairside assistance", "Sterilization & infection control (CSSD)", "Treatment-room & instrument prep", "Patient comfort & child management", "Dental radiography assistance", "Clinical documentation & EMR", "Orthodontic & surgical assistance", "Team collaboration"],
+    extra: "Nepal Medical Council (NMC) Dental Surgeon NMC No. 39399",
+    summary: "DHA-licensed Dental Assistant with a Bachelor of Dental Surgery (BDS) and hands-on clinical experience across dental clinic and hospital environments. Skilled in chairside assistance, treatment-room and instrument preparation, sterilization and infection control, patient comfort, dental radiography assistance, and accurate clinical documentation. Confident working with children and uncooperative patients, and experienced in supporting dentists during general and surgical procedures while maintaining patient safety and regulatory compliance. Maintain infection control, sterilization, standards \u2014 safe instrument handling, sterilization flow, and clinical hygiene in line with regulatory requirements. Prepare patients for examinations and treatment, ensuring comfort, readiness, and clear communication, including management of children and uncooperative patients. Assist with dental radiography and maintain accurate treatment records, histories, and clinical notes using clinic systems. Assist in orthodontic (module and wire change) and surgical cases, including extractions, denture procedures, and minor oral surgery. Monitor dental consumables and equipment, and provide oral-hygiene education and post-treatment instructions to patients.",
+    competencies: ["Chairside assistance", "Treatment-room & instrument prep", "Dental radiography assistance", "Orthodontic & surgical assistance", "Sterilization & infection control", "Patient comfort & child management", "Clinical documentation & EMR", "Team collaboration"],
     experience: [
-      { role: "Dental Assistant", org: "Kapilvastu Dental Clinic", location: "Char Number, Kapilvastu, Nepal", period: "September 2025 \u2013 Present", years: "~1.3 year", bullets: [
-        "Provide **chairside assistance** to dentists during general, surgical, and specialist procedures, preparing treatment rooms, instruments, materials, and trays for each appointment.",
-        "Maintain **infection control, sterilization, and CSSD** standards \u2014 safe instrument handling, sterilization flow, and clinical hygiene in line with regulatory requirements.",
-        "Prepare patients for examinations and treatment, ensuring **comfort, readiness, and clear communication**, including management of children and uncooperative patients.",
-        "Assist with **dental radiography** and maintain accurate treatment records, histories, and clinical notes using clinic systems.",
-        "Assist in **orthodontic** (module and wire change) and **surgical** cases, including extractions, denture procedures, and minor oral surgery.",
-        "Monitor dental consumables and equipment, and provide oral-hygiene education and post-treatment instructions to patients."
+      { role: "Dentist", org: "Kapilvastu Dental Clinic", location: "Char Number, Kapilvastu, Nepal", period: "September 2025 \u2013 Present", years: "~1.3 year", bullets: [
+        "Can perform **root canal treatment, pulpectomy**, can manage uncooperative patients, **crown & bridge**, difficult extraction of **3rd molars**, can assist in **orthodontic treatment**, implant and surgical procedures, and can make **complete dentures and removable partial dentures**."
       ]},
-      { role: "Dental Intern (Rotational Internship)", org: "College of Medical Sciences Teaching Hospital", location: "Bharatpur, Chitwan, Nepal", period: "August 2024 \u2013 August 2025", years: "1 year", bullets: [
+      { role: "Dental Intern (Rotational Internship)", org: "College of Medical Sciences, Bharatpur", location: "Bharatpur, Chitwan, Nepal", period: "August 2024 \u2013 August 2025", years: "1 year", bullets: [
         "Completed clinical rotations across Oral Surgery, Endodontics, Prosthodontics, Periodontics, Orthodontics, and Operative Dentistry.",
         "Assisted in dental and minor oral surgery procedures in a hospital setting, including extractions, third molars, and root procedures.",
         "Assisted in root canal treatment, crown and bridge, and denture procedures, and performed patient assessments, charting, and radiography support.",
@@ -810,10 +863,10 @@ const SEED = {
       ]}
     ],
     education: [
-      { degree: "Bachelor of Dental Surgery (BDS)", school: "College of Medical Sciences, Kathmandu University, Nepal \u2014 Conferred December 2025", period: "" },
+      { degree: "Bachelor of Dental Surgery (BDS)", school: "College of Medical Sciences, Kathmandu University, Nepal", period: "Conferred Dec 2025" },
       { degree: "+2 Science (NEB)", school: "Paramount Boarding Higher Secondary School, Nayagam, Butwal, Nepal", period: "" }
     ],
-    registration: ["**Dental Assistant (DHA) Licence \u2014 TBA** \u2014 Dental Council of Nepal / Department of Health, registered licence holder", "**Nepal Medical Council (NMC)** \u2014 Registered licence holder, Nepal", "**DataFlow Verified \u2014 29377219** \u2014 issued to MOHESR, Abu Dhabi, UAE"],
+    registration: ["**Dental Assistant (DHA) Licence \u2014 TBA** \u2014 Dental Council of Nepal / Department of Health, registered licence holder", "**Nepal Medical Council (NMC)** \u2014 Registered dentist licence holder, Nepal", "**DataFlow Verified \u2014 29377219** \u2014 issued to MOHESR, Abu Dhabi, UAE"],
     languages: "English \u2013 Professional \u2022 Nepali \u2013 Native \u2022 Hindi \u2013 Native"
   }
 };
@@ -827,11 +880,20 @@ const LS_PROFILE = "cvbuilder:profile:";
 function profileKey(id) { return LS_PROFILE + id; }
 
 function saveDraft() {
-  try { localStorage.setItem(LS_DRAFT, JSON.stringify(readData())); } catch (e) {}
+  try {
+    localStorage.setItem(LS_DRAFT, JSON.stringify(readData()));
+  } catch (e) {
+    setPhotoStatus("Changes are still available in this tab, but browser storage could not save them.", true);
+  }
 }
 function saveActiveProfile() {
-  const id = localStorage.getItem(LS_ACTIVE);
-  if (id) { try { localStorage.setItem(profileKey(id), JSON.stringify(readData())); } catch (e) {} }
+  try {
+    const id = localStorage.getItem(LS_ACTIVE);
+    if (!id) return;
+    localStorage.setItem(profileKey(id), JSON.stringify(readData()));
+  } catch (e) {
+    setPhotoStatus("Changes are still available in this tab, but browser storage could not save them.", true);
+  }
 }
 
 /** Fill the whole form from a data object. */
@@ -846,6 +908,7 @@ function applyData(d) {
   set("f-competencies", (d.competencies || []).join("\n"));
   set("f-registration", (d.registration || []).join("\n"));
   set("f-languages", d.languages);
+  applyPhoto(d.photo);
   document.getElementById("exp-list").innerHTML = "";
   document.getElementById("edu-list").innerHTML = "";
   (d.experience || []).forEach(e => addExperience(e));
@@ -858,7 +921,11 @@ function loadProfile(id) {
   try { data = JSON.parse(localStorage.getItem(profileKey(id)) || "null"); } catch (e) {}
   if (!data) data = SEED[id];
   applyData(data);
-  localStorage.setItem(LS_ACTIVE, id);
+  try {
+    localStorage.setItem(LS_ACTIVE, id);
+  } catch (e) {
+    setPhotoStatus("This resume is open, but browser storage could not save the active profile.", true);
+  }
   document.getElementById("profileSelect").value = id;
   saveDraft();
   saveActiveProfile();
@@ -893,20 +960,26 @@ document.getElementById("profileSelect").addEventListener("change", function () 
 });
 document.getElementById("resetBtn").addEventListener("click", resetProfile);
 document.getElementById("previewBtn").addEventListener("click", renderPreview);
-document.getElementById("downloadBtn").addEventListener("click", () => { renderPreview(); downloadPDF(); });
+document.getElementById("downloadBtn").addEventListener("click", openPrintView);
+document.getElementById("backupExportBtn").addEventListener("click", exportResumeBackup);
+document.getElementById("backupImportInput").addEventListener("change", importResumeBackup);
+document.getElementById("f-photo").addEventListener("change", handlePhotoSelection);
+document.getElementById("remove-photo").addEventListener("click", removePhoto);
 document.getElementById("add-exp").addEventListener("click", () => { addExperience(); onChange(); });
 document.getElementById("add-edu").addEventListener("click", () => { addEducation(); onChange(); });
 
 let saveTimer = null;
 function onChange() {
   if (document.getElementById("preview-col").classList.contains("show")) renderPreview();
+  else renderCompletenessChecklist();
   clearTimeout(saveTimer);
   saveTimer = setTimeout(function () { saveDraft(); saveActiveProfile(); }, 300);
 }
-document.querySelectorAll("input, textarea, select").forEach(el => {
-  el.addEventListener("input", onChange);
-  el.addEventListener("change", onChange);
-});
+function handleFieldChange(event) {
+  if (event.target instanceof Element && event.target.matches('input:not([type="file"]), textarea, select')) onChange();
+}
+document.addEventListener("input", handleFieldChange);
+document.addEventListener("change", handleFieldChange);
 window.addEventListener("load", applyScale);
 
 restoreDraft();
