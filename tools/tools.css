@@ -603,7 +603,8 @@ body.tool-page {
   position: absolute;
   bottom: calc(100% + 8px);
   left: 50%;
-  transform: translateX(-50%) translateY(4px);
+  transform: translateX(-50%);
+  translate: 0 4px;
   width: max-content;
   max-width: 240px;
   padding: 8px 11px;
@@ -637,14 +638,24 @@ body.tool-page {
 .tool-info.is-open .tool-info-text {
   display: block;
   opacity: 1;
-  transform: translateX(-50%) translateY(0);
+  translate: 0 0;
 }
 
-/* Keep tooltips inside the viewport near the right edge */
-.tool-info.tool-info--left .tool-info-text { left: auto; right: 0; transform: translateY(4px); }
-.tool-info.tool-info--left:hover .tool-info-text,
-.tool-info.tool-info--left:focus .tool-info-text { transform: translateY(0); }
+/* Keep tooltips inside the viewport. JS adds these on hover based on the
+   bubble's measured rect, so they never spill past an edge. Horizontal uses
+   left/right (transform), vertical uses the `translate` property — they stack. */
+.tool-info.tool-info--left .tool-info-text { left: auto; right: 0; transform: none; }
 .tool-info.tool-info--left .tool-info-text::after { left: auto; right: 8px; transform: none; }
+
+.tool-info.tool-info--right .tool-info-text { left: 0; right: auto; transform: none; }
+.tool-info.tool-info--right .tool-info-text::after { left: 8px; right: auto; transform: none; }
+
+.tool-info.tool-info--flip .tool-info-text { bottom: auto; top: calc(100% + 8px); translate: 0 -4px; }
+.tool-info.tool-info--flip:hover .tool-info-text,
+.tool-info.tool-info--flip:focus .tool-info-text,
+.tool-info.tool-info--flip:focus-visible .tool-info-text,
+.tool-info.tool-info--flip.is-open .tool-info-text { translate: 0 0; }
+.tool-info.tool-info--flip .tool-info-text::after { top: auto; bottom: 100%; border-top-color: transparent; border-bottom-color: var(--tool-surface-elevated); }
 
 /* ---- Copy affordance -------------------------------------------------- */
 .tool-copy {
@@ -722,7 +733,7 @@ body.tool-page {
   .tool-info:hover .tool-info-text,
   .tool-info:focus .tool-info-text,
   .tool-info:focus-visible .tool-info-text,
-  .tool-info.is-open .tool-info-text { transform: none; }
+  .tool-info.is-open .tool-info-text { transform: none; translate: 0 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {

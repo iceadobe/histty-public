@@ -171,7 +171,33 @@
       info.removeAttribute("tabindex");
       if (!info.hasAttribute("role")) info.setAttribute("role", "note");
       info.addEventListener("blur", function () { info.classList.remove("is-open"); });
+
+      // Keep the bubble inside the viewport: near a horizontal edge, anchor it to
+      // that side; if it would spill off the top, flip it below. Measured on hover
+      // because the bubble is display:none until then.
+      info.addEventListener("mouseenter", function () { positionTooltip(info); });
     });
+  }
+
+  function positionTooltip(info) {
+    var text = info.querySelector(".tool-info-text");
+    if (!text) return;
+    text.classList.remove("tool-info--left", "tool-info--right", "tool-info--flip");
+    info.classList.remove("tool-info--left", "tool-info--right", "tool-info--flip");
+    var pad = 8;
+    var r = info.getBoundingClientRect();
+    var w = text.offsetWidth || 240;
+    var vw = document.documentElement.clientWidth;
+    var vh = document.documentElement.clientHeight;
+    // Horizontal: prefer centered; if centered overflows, anchor to the nearer edge.
+    if (r.left - w / 2 < pad) {
+      info.classList.add("tool-info--right");
+    } else if (r.right + w / 2 > vw - pad) {
+      info.classList.add("tool-info--left");
+    }
+    // Vertical: bubble sits above by default; flip below if it would clip the top.
+    var aboveTop = r.top - (text.offsetHeight || 60) - 8;
+    if (aboveTop < pad) info.classList.add("tool-info--flip");
   }
 
   /* ---- Misc ------------------------------------------------------------- */
