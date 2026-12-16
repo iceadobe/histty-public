@@ -5,16 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <title>EMI / Loan Calculator | histty.in</title>
 <meta name="description" content="Monthly EMI, total interest, and a year-by-year repayment plan with step-up or extra-EMI options. Runs entirely in your browser."/>
-<link rel="stylesheet" href="/tools/tools.css"/>
+<link rel="stylesheet" href="/tools/tools.css?v=3"/>
 </head>
 <body class="tool-page">
 <div class="tool-topbar">
   <div class="tool-brand">
     <h1>EMI / Loan Calculator</h1>
     <div class="sub">Monthly instalment, total interest, and a year-by-year repayment plan.</div>
-  </div>
-  <div class="tool-actions">
-    <a class="tool-back" href="/tools/">&larr; All tools</a>
   </div>
 </div>
 
@@ -106,24 +103,34 @@
           <span class="tool-summary-section-title">Now</span>
           <span class="tool-summary-section-sub">with your strategy</span>
         </div>
-        <div class="tool-stat-row">
+        <div class="tool-stat-row tool-stat-row--now">
           <div class="tool-stat tool-stat--emi">
             <span class="tool-stat-label">New monthly EMI
               <span class="tool-info">i<span class="tool-info-text">The instalment you pay each month under your strategy. Flat and extra-EMI plans pay a fixed amount; for step-up this is the effective instalment averaged across the rising years.</span></span>
             </span>
             <span class="tool-stat-value" id="avgEmi">—</span>
+            <span class="tool-stat-delta" id="emiDelta" hidden></span>
+          </div>
+          <div class="tool-stat tool-stat--newInterest">
+            <span class="tool-stat-label">Total interest
+              <span class="tool-info">i<span class="tool-info-text">Everything you pay the lender beyond the principal under your strategy — usually less than the flat plan. The gap to the flat plan's interest is what you save.</span></span>
+            </span>
+            <span class="tool-stat-value" id="newTotalInterest">—</span>
+            <span class="tool-stat-delta" id="newTiDelta" hidden></span>
           </div>
           <div class="tool-stat tool-stat--tenure">
             <span class="tool-stat-label">Effective tenure
               <span class="tool-info">i<span class="tool-info-text">How long repayment actually takes with your chosen strategy.</span></span>
             </span>
             <span class="tool-stat-value" id="tenureOut">—</span>
+            <span class="tool-stat-delta" id="tenureDelta" hidden></span>
           </div>
-          <div class="tool-stat tool-stat--saved">
-            <span class="tool-stat-label">Saved interest
-              <span class="tool-info">i<span class="tool-info-text">Interest you avoid by paying ahead of the flat plan — what you pay now instead of over the full term.</span></span>
+          <div class="tool-stat tool-stat--newPayment">
+            <span class="tool-stat-label">Total payment
+              <span class="tool-info">i<span class="tool-info-text">Principal plus all interest you actually pay under your strategy.</span></span>
             </span>
-            <span class="tool-stat-value" id="savedInterest">—</span>
+            <span class="tool-stat-value" id="newTotalPayment">—</span>
+            <span class="tool-stat-delta" id="newTpDelta" hidden></span>
           </div>
         </div>
         <div class="tool-summary-note" id="summaryNote" hidden></div>
@@ -133,12 +140,14 @@
     <div class="tool-card">
       <h2>Repayment plan</h2>
       <div class="tool-plan-toolbar">
-        <div class="tool-seg" role="group" aria-label="Plan view">
-          <button class="tool-seg-btn is-active" id="viewMonthlyBtn" type="button">Monthly</button>
-          <button class="tool-seg-btn" id="viewYearlyBtn" type="button">Yearly</button>
+        <div class="tool-plan-toolbar-left">
+          <div class="tool-seg" role="group" aria-label="Plan view">
+            <button class="tool-seg-btn is-active" id="viewMonthlyBtn" type="button">Monthly</button>
+            <button class="tool-seg-btn" id="viewYearlyBtn" type="button">Yearly</button>
+          </div>
+          <span class="tool-plan-legend" id="planLegend">Every month with its payment, interest, principal, and balance.</span>
         </div>
         <button class="tool-btn tool-btn--ghost" id="expandAllBtn" type="button" hidden>Expand all months</button>
-        <span class="tool-plan-legend" id="planLegend">Every month with its payment, interest, principal, and balance.</span>
       </div>
       <div class="tool-table-wrap">
         <table class="tool-table tool-plan" id="plan">
@@ -160,7 +169,7 @@
   </div>
 </div>
 
-<script src="/tools/tools.js"></script>
+<script src="/tools/tools.js?v=3"></script>
 <script>
 "use strict";
 (function () {
@@ -169,12 +178,29 @@
   var modeEl = T.qs("#mode"), stepupEl = T.qs("#stepup"), extraEl = T.qs("#extra");
   var stepupField = T.qs("#stepupField"), extraField = T.qs("#extraField");
   var emiEl = T.qs("#emi"), tiEl = T.qs("#totalInterest"), tpEl = T.qs("#totalPayment"), tenEl = T.qs("#tenureOut");
-  var avgEmiEl = T.qs("#avgEmi"), savedEl = T.qs("#savedInterest"), summaryNoteEl = T.qs("#summaryNote");
+  var avgEmiEl = T.qs("#avgEmi"), summaryNoteEl = T.qs("#summaryNote");
+  var newTiEl = T.qs("#newTotalInterest"), newTpEl = T.qs("#newTotalPayment"), emiDeltaEl = T.qs("#emiDelta");
+  var tenureDeltaEl = T.qs("#tenureDelta");
+  var newTiDeltaEl = T.qs("#newTiDelta"), newTpDeltaEl = T.qs("#newTpDelta");
+
+  // Render a "% vs flat" badge on a tile. `pct` is the change of the strategy value
+  // against the flat baseline. Always shown — when there's no meaningful change
+  // (flat mode / no effect) it shows a neutral "same as flat" pill, never disappears.
+  function setDelta(el, pct, suffix) {
+    if (isFinite(pct) && Math.abs(pct) >= 0.5) {
+      el.textContent = (pct > 0 ? "+" : "") + T.fmt(pct, 1) + "% " + suffix;
+      el.className = "tool-stat-delta " + (pct > 0 ? "is-up" : "is-down");
+    } else {
+      el.textContent = "same as flat";
+      el.className = "tool-stat-delta is-flat";
+    }
+    el.hidden = false;
+  }
   var planBody = T.qs("#planBody"), planFoot = T.qs("#planFoot"), planNote = T.qs("#planNote");
   var expandAllBtn = T.qs("#expandAllBtn"), planLegend = T.qs("#planLegend");
   var viewMonthlyBtn = T.qs("#viewMonthlyBtn"), viewYearlyBtn = T.qs("#viewYearlyBtn");
   var allExpanded = false;
-  var view = "monthly"; // "monthly" (flat table) or "yearly" (grouped, expandable)
+  var view = "yearly"; // "monthly" (flat table) or "yearly" (grouped, expandable) — yearly is the default
   try { var savedView = localStorage.getItem("tool:emi:view"); if (savedView) view = savedView; } catch (e) {}
   var lastPlan = null;
 
@@ -194,7 +220,9 @@
 
     if (!isFinite(p) || !isFinite(r) || !isFinite(yrs) || p <= 0 || r < 0 || yrs < 1) {
       T.set(emiEl, "—"); T.set(tiEl, "—"); T.set(tpEl, "—"); T.set(tenEl, "—"); T.set(avgEmiEl, "—");
-      T.set(savedEl, "—"); summaryNoteEl.hidden = true; summaryNoteEl.textContent = "";
+      T.set(newTiEl, "—"); T.set(newTpEl, "—");
+      [emiDeltaEl, tenureDeltaEl, newTiDeltaEl, newTpDeltaEl].forEach(function (d) { d.hidden = true; d.textContent = ""; });
+      summaryNoteEl.hidden = true; summaryNoteEl.textContent = "";
       planBody.innerHTML = ""; planFoot.innerHTML = ""; planNote.textContent = "";
       lastPlan = null;
       return;
@@ -209,7 +237,9 @@
       planBody.innerHTML = ""; planFoot.innerHTML = "";
       planNote.textContent = "The instalment does not cover the monthly interest — the loan would never be repaid.";
       T.set(tiEl, "—"); T.set(tpEl, "—"); T.set(tenEl, "—"); T.set(avgEmiEl, "—");
-      T.set(savedEl, "—"); summaryNoteEl.hidden = true; summaryNoteEl.textContent = "";
+      T.set(newTiEl, "—"); T.set(newTpEl, "—");
+      [emiDeltaEl, tenureDeltaEl, newTiDeltaEl, newTpDeltaEl].forEach(function (d) { d.hidden = true; d.textContent = ""; });
+      summaryNoteEl.hidden = true; summaryNoteEl.textContent = "";
       lastPlan = null;
       return;
     }
@@ -269,16 +299,30 @@
       : base + extraPerMonth;
     T.set(avgEmiEl, isFinite(newEmi) ? T.fmt(newEmi, 0) : "—");
 
+    // "Now" totals — what the strategy actually pays, alongside the flat baseline.
+    T.set(newTiEl, T.fmt(totalInterest, 0));
+    T.set(newTpEl, T.fmt(totalPaid, 0));
+
+    // % change of each strategy value vs its flat baseline, shown as a badge on the
+    // matching tile. Each is hidden when it rounds to ~0 (flat mode / no effect).
+    var saved = Math.max(flatInterest - totalInterest, 0);
+    var emiPct = base > 0 && isFinite(newEmi) ? (newEmi - base) / base * 100 : 0;
+    var tenurePct = yrs > 0 ? (month / 12 - yrs) / yrs * 100 : 0;
+    var newTiPct = flatInterest > 0 ? (totalInterest - flatInterest) / flatInterest * 100 : 0;
+    var newTpPct = flatTotal > 0 ? (totalPaid - flatTotal) / flatTotal * 100 : 0;
+    setDelta(emiDeltaEl, emiPct, "vs flat EMI");
+    setDelta(tenureDeltaEl, tenurePct, "vs flat tenure");
+    setDelta(newTiDeltaEl, newTiPct, "vs flat interest");
+    setDelta(newTpDeltaEl, newTpPct, "vs flat total");
+
     lastPlan = { flat: flat, principal: p };
     renderPlan();
 
-    var saved = Math.max(flatInterest - totalInterest, 0);
     // A strategy that saves nothing (e.g. 0% rate, or a zero extra/step-up value)
     // is effectively the flat plan — show no savings rather than "0". The threshold
     // also absorbs floating-point residue (saved can be ~1e-10 at 0% rate).
     var hasStrategy = mode !== "flat" && (mode === "stepup" ? stepPct > 0 : extraCount > 0);
     var savedReal = saved >= 1;
-    T.set(savedEl, hasStrategy && savedReal ? T.fmt(saved, 0) : "—");
 
     var note = "";
     if (!hasStrategy) {
@@ -372,9 +416,10 @@
     viewMonthlyBtn.classList.toggle("is-active", v === "monthly");
     viewYearlyBtn.classList.toggle("is-active", v === "yearly");
     expandAllBtn.hidden = v === "monthly";
-    planLegend.textContent = v === "monthly"
-      ? "Every month with its payment, interest, principal, and balance."
-      : "Click a year to see its monthly breakdown.";
+    // The hint only makes sense for the grouped (Yearly) view, so show it there
+    // and hide it in the flat Monthly view.
+    planLegend.textContent = "Click a year to see its monthly breakdown.";
+    planLegend.hidden = v === "monthly";
     renderPlan();
   }
 

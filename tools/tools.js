@@ -165,15 +165,11 @@
   */
   function initTooltips(root) {
     (root || document).querySelectorAll(".tool-info").forEach(function (info) {
-      if (!info.hasAttribute("tabindex")) info.setAttribute("tabindex", "0");
+      // Tooltips are hover-only and must never interrupt keyboard Tab order, so we
+      // deliberately do NOT make them focusable (no tabindex). Keep them out of the
+      // tab sequence and remove any tabindex that markup may have set.
+      info.removeAttribute("tabindex");
       if (!info.hasAttribute("role")) info.setAttribute("role", "note");
-      info.addEventListener("keydown", function (ev) {
-        if (ev.key === "Enter" || ev.key === " ") {
-          ev.preventDefault();
-          info.classList.toggle("is-open");
-        }
-        if (ev.key === "Escape") info.classList.remove("is-open");
-      });
       info.addEventListener("blur", function () { info.classList.remove("is-open"); });
     });
   }
@@ -260,6 +256,44 @@
     syncFormatUI();
     document.addEventListener("toolformatchange", syncFormatUI);
     wireThemeToggle();
+    wireNavAutoHide();
+  }
+
+  // Auto-hide the nav exactly like the site header (data-header-desktop="auto"):
+  // slide up when scrolling down, slide back when scrolling up. Uses the same
+  // 20px accuracy threshold as theme.js so the motion matches the rest of histty.in.
+  function wireNavAutoHide() {
+    var nav = document.querySelector(".tool-nav");
+    if (!nav) return;
+    // The nav is position:fixed, so reserve its height on the body. Measure it
+    // (it can wrap to two lines on narrow viewports) and keep the offset in sync.
+    function syncNavOffset() {
+      document.body.style.paddingTop = nav.getBoundingClientRect().height + "px";
+    }
+    syncNavOffset();
+    window.addEventListener("resize", syncNavOffset);
+    var ACCURACY = 20;
+    var last = window.pageYOffset;
+    var ticking = false;
+    window.addEventListener("scroll", function () {
+      if (ticking) return;
+      ticking = true;
+      window.requestAnimationFrame(function () {
+        var current = window.pageYOffset;
+        var delta = current - last;
+        // Only act once the accumulated movement crosses the threshold, then reset
+        // the reference. Accumulating (instead of resetting `last` every frame)
+        // means gentle/trackpad scrolling still toggles the nav.
+        if (delta > ACCURACY) {
+          nav.classList.add("is-hidden");
+          last = current;
+        } else if (delta < -ACCURACY) {
+          nav.classList.remove("is-hidden");
+          last = current;
+        }
+        ticking = false;
+      });
+    }, { passive: true });
   }
 
   function syncFormatUI() {
