@@ -421,6 +421,78 @@ body.tool-page {
 
 .tool-hint { font-size: 12px; color: var(--tool-text-tertiary); margin-top: 8px; line-height: 1.5; }
 
+/* ---- Summary sections (Original / Now) -------------------------------- */
+.tool-summary-section { margin-top: 16px; }
+.tool-summary-section:first-of-type { margin-top: 4px; }
+.tool-summary-section-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 2px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--tool-border-strong);
+}
+.tool-summary-section-title {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--tool-text-secondary);
+}
+.tool-summary-section-sub {
+  font-size: 11px;
+  color: var(--tool-text-tertiary);
+}
+.tool-summary-section--now .tool-summary-section-title { color: var(--tool-accent); }
+
+/* Highlighted three-tile row for the strategy results */
+.tool-stat-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-top: 12px;
+}
+.tool-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 12px 13px;
+  border-radius: var(--tool-radius-sm);
+  border: 1px solid var(--tool-border-strong);
+  background: var(--tool-surface-elevated);
+  min-width: 0;
+}
+.tool-stat-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  line-height: 1.3;
+  color: var(--tool-text-secondary);
+}
+.tool-stat-value {
+  font-family: var(--tool-font-mono);
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.15;
+  color: var(--tool-text);
+  word-break: break-word;
+}
+.tool-stat-value.is-empty { color: var(--tool-text-tertiary); font-weight: 500; }
+/* Per-tile accent, inline with the theme tokens */
+.tool-stat--emi { border-color: var(--tool-secondary); background: var(--tool-secondary-soft); }
+.tool-stat--emi .tool-stat-value { color: var(--tool-secondary); }
+.tool-stat--tenure { border-color: var(--tool-border-strong); }
+.tool-stat--saved { border-color: var(--tool-success); background: rgba(52, 211, 153, 0.10); }
+.tool-stat--saved .tool-stat-value { color: var(--tool-success); }
+
+/* Strategy summary line inside the summary card */
+.tool-summary-note {
+  margin-top: 12px; padding-top: 12px;
+  border-top: 1px solid var(--tool-border, rgba(255, 255, 255, 0.08));
+  font-size: 12px; line-height: 1.55; color: var(--tool-text-secondary);
+}
+
 /* ---- Tables (repayment plan etc.) ------------------------------------- */
 .tool-table-wrap { overflow-x: auto; margin-top: 12px; -webkit-overflow-scrolling: touch; }
 .tool-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
@@ -594,6 +666,9 @@ body.tool-page {
   .tool-row { flex-direction: column; gap: 0; }
   .tool-card { padding: 15px 15px; }
   .tool-result-value { font-size: 16px; }
+  .tool-stat-row { grid-template-columns: 1fr; }
+  .tool-stat { flex-direction: row; align-items: baseline; justify-content: space-between; gap: 10px; }
+  .tool-stat-value { font-size: 18px; }
   /* Keep tooltip bubbles inside the viewport so they cannot widen the page */
   .tool-info .tool-info-text {
     max-width: calc(100vw - 28px);

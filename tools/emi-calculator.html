@@ -64,9 +64,9 @@
       </div>
       <div class="tool-field" id="extraField" hidden>
         <label class="tool-label" for="extra">Extra EMIs per year
-          <span class="tool-info">i<span class="tool-info-text">Bonus full instalments paid each year, applied straight to the principal. Shortens the loan and cuts interest.</span></span>
+          <span class="tool-info">i<span class="tool-info-text">Bonus instalments paid each year, applied straight to the principal. Decimals are honoured — 0.5 means half an instalment spread over the year. Shortens the loan and cuts interest.</span></span>
         </label>
-        <input class="tool-input" id="extra" type="number" inputmode="numeric" min="0" step="1" value="1"/>
+        <input class="tool-input" id="extra" type="number" inputmode="decimal" min="0" step="any" value="1"/>
       </div>
       <div class="tool-hint">Both strategies start from the standard flat EMI, so the flat result is always the baseline.</div>
     </div>
@@ -75,29 +75,58 @@
   <div class="tool-col tool-col-result">
     <div class="tool-card">
       <h2>Summary</h2>
-      <div class="tool-result">
-        <span class="tool-result-label">Monthly EMI
-          <span class="tool-info">i<span class="tool-info-text">The standard instalment if you pay a fixed amount every month.</span></span>
-        </span>
-        <span class="tool-result-value" id="emi">—</span>
+
+      <div class="tool-summary-section">
+        <div class="tool-summary-section-head">
+          <span class="tool-summary-section-title">Original</span>
+          <span class="tool-summary-section-sub">the flat plan, no strategy</span>
+        </div>
+        <div class="tool-result">
+          <span class="tool-result-label">Monthly EMI
+            <span class="tool-info">i<span class="tool-info-text">The standard instalment if you pay a fixed amount every month.</span></span>
+          </span>
+          <span class="tool-result-value" id="emi">—</span>
+        </div>
+        <div class="tool-result">
+          <span class="tool-result-label">Total interest
+            <span class="tool-info">i<span class="tool-info-text">Everything you pay the lender beyond the amount you borrowed.</span></span>
+          </span>
+          <span class="tool-result-value" id="totalInterest">—</span>
+        </div>
+        <div class="tool-result">
+          <span class="tool-result-label">Total payment
+            <span class="tool-info">i<span class="tool-info-text">Principal plus all interest — the true cost of the loan.</span></span>
+          </span>
+          <span class="tool-result-value" id="totalPayment">—</span>
+        </div>
       </div>
-      <div class="tool-result">
-        <span class="tool-result-label">Total interest
-          <span class="tool-info">i<span class="tool-info-text">Everything you pay the lender beyond the amount you borrowed.</span></span>
-        </span>
-        <span class="tool-result-value" id="totalInterest">—</span>
-      </div>
-      <div class="tool-result">
-        <span class="tool-result-label">Total payment
-          <span class="tool-info">i<span class="tool-info-text">Principal plus all interest — the true cost of the loan.</span></span>
-        </span>
-        <span class="tool-result-value" id="totalPayment">—</span>
-      </div>
-      <div class="tool-result">
-        <span class="tool-result-label">Effective tenure
-          <span class="tool-info">i<span class="tool-info-text">How long repayment actually takes with your chosen strategy.</span></span>
-        </span>
-        <span class="tool-result-value" id="tenureOut">—</span>
+
+      <div class="tool-summary-section tool-summary-section--now">
+        <div class="tool-summary-section-head">
+          <span class="tool-summary-section-title">Now</span>
+          <span class="tool-summary-section-sub">with your strategy</span>
+        </div>
+        <div class="tool-stat-row">
+          <div class="tool-stat tool-stat--emi">
+            <span class="tool-stat-label">New monthly EMI
+              <span class="tool-info">i<span class="tool-info-text">The instalment you pay each month under your strategy. Flat and extra-EMI plans pay a fixed amount; for step-up this is the effective instalment averaged across the rising years.</span></span>
+            </span>
+            <span class="tool-stat-value" id="avgEmi">—</span>
+          </div>
+          <div class="tool-stat tool-stat--tenure">
+            <span class="tool-stat-label">Effective tenure
+              <span class="tool-info">i<span class="tool-info-text">How long repayment actually takes with your chosen strategy.</span></span>
+            </span>
+            <span class="tool-stat-value" id="tenureOut">—</span>
+          </div>
+          <div class="tool-stat tool-stat--saved">
+            <span class="tool-stat-label">Saved interest
+              <span class="tool-info">i<span class="tool-info-text">Interest you avoid by paying ahead of the flat plan — what you pay now instead of over the full term.</span></span>
+            </span>
+            <span class="tool-stat-value" id="savedInterest">—</span>
+          </div>
+        </div>
+        <div class="tool-summary-note" id="summaryNote" hidden></div>
       </div>
     </div>
 
@@ -140,6 +169,7 @@
   var modeEl = T.qs("#mode"), stepupEl = T.qs("#stepup"), extraEl = T.qs("#extra");
   var stepupField = T.qs("#stepupField"), extraField = T.qs("#extraField");
   var emiEl = T.qs("#emi"), tiEl = T.qs("#totalInterest"), tpEl = T.qs("#totalPayment"), tenEl = T.qs("#tenureOut");
+  var avgEmiEl = T.qs("#avgEmi"), savedEl = T.qs("#savedInterest"), summaryNoteEl = T.qs("#summaryNote");
   var planBody = T.qs("#planBody"), planFoot = T.qs("#planFoot"), planNote = T.qs("#planNote");
   var expandAllBtn = T.qs("#expandAllBtn"), planLegend = T.qs("#planLegend");
   var viewMonthlyBtn = T.qs("#viewMonthlyBtn"), viewYearlyBtn = T.qs("#viewYearlyBtn");
@@ -163,7 +193,8 @@
     var extra = mode === "extra" ? T.num(extraEl) : 0;
 
     if (!isFinite(p) || !isFinite(r) || !isFinite(yrs) || p <= 0 || r < 0 || yrs < 1) {
-      T.set(emiEl, "—"); T.set(tiEl, "—"); T.set(tpEl, "—"); T.set(tenEl, "—");
+      T.set(emiEl, "—"); T.set(tiEl, "—"); T.set(tpEl, "—"); T.set(tenEl, "—"); T.set(avgEmiEl, "—");
+      T.set(savedEl, "—"); summaryNoteEl.hidden = true; summaryNoteEl.textContent = "";
       planBody.innerHTML = ""; planFoot.innerHTML = ""; planNote.textContent = "";
       lastPlan = null;
       return;
@@ -177,7 +208,8 @@
     if (i > 0 && base <= p * i) {
       planBody.innerHTML = ""; planFoot.innerHTML = "";
       planNote.textContent = "The instalment does not cover the monthly interest — the loan would never be repaid.";
-      T.set(tiEl, "—"); T.set(tpEl, "—"); T.set(tenEl, "—");
+      T.set(tiEl, "—"); T.set(tpEl, "—"); T.set(tenEl, "—"); T.set(avgEmiEl, "—");
+      T.set(savedEl, "—"); summaryNoteEl.hidden = true; summaryNoteEl.textContent = "";
       lastPlan = null;
       return;
     }
@@ -185,9 +217,11 @@
     var balance = p;
     var emi = base;
     var totalInterest = 0, totalPaid = 0, month = 0;
+    var scheduledSum = 0; // sum of the instalment scheduled for each month
     var flat = []; // every month, in order
     var stepPct = isFinite(stepup) && stepup > 0 ? stepup / 100 : 0;
-    var extraCount = isFinite(extra) && extra > 0 ? Math.floor(extra) : 0;
+    // Honour fractional prepayments: 1.5 extra EMIs/year is a real amount, not 1.
+    var extraCount = isFinite(extra) && extra > 0 ? extra : 0;
     // Extra EMIs spread evenly across the year: each month adds (base × extraCount) / 12.
     var extraPerMonth = mode === "extra" ? (base * extraCount) / 12 : 0;
 
@@ -202,6 +236,7 @@
         if (principalPaid < 0) principalPaid = 0;
         balance -= principalPaid;
         month++;
+        scheduledSum += yearPayment;
         flat.push({
           month: month,
           year: year,
@@ -216,23 +251,53 @@
       }
     }
 
-    T.set(tiEl, T.fmt(totalInterest, 0));
-    T.set(tpEl, T.fmt(totalPaid, 0));
+    // "Original" is always the flat baseline — the plan you would follow with no
+    // strategy — so it must not take the strategy simulation's totals. The closed
+    // form is exact: every month pays `base`, so interest = base*months - p.
+    var flatInterest = base * months - p;
+    var flatTotal = base * months;
+    T.set(tiEl, T.fmt(flatInterest, 0));
+    T.set(tpEl, T.fmt(flatTotal, 0));
     T.set(tenEl, T.fmt(month / 12, 1) + " yr");
+    // The "new" instalment is what you pay each month under the strategy. Flat and
+    // extra-EMI pay a constant amount, matching the Payment column. Step-up rises
+    // every year, so the tile shows the effective instalment — the average of the
+    // rising instalments actually scheduled — rather than the starting amount, which
+    // would be identical to the Original EMI and hide the strategy's effect.
+    var newEmi = mode === "stepup"
+      ? (month > 0 ? scheduledSum / month : NaN)
+      : base + extraPerMonth;
+    T.set(avgEmiEl, isFinite(newEmi) ? T.fmt(newEmi, 0) : "—");
 
     lastPlan = { flat: flat, principal: p };
     renderPlan();
 
-    if (mode === "flat") {
-      planNote.textContent = "Fixed instalment every month for " + yrs + " years.";
+    var saved = Math.max(flatInterest - totalInterest, 0);
+    // A strategy that saves nothing (e.g. 0% rate, or a zero extra/step-up value)
+    // is effectively the flat plan — show no savings rather than "0". The threshold
+    // also absorbs floating-point residue (saved can be ~1e-10 at 0% rate).
+    var hasStrategy = mode !== "flat" && (mode === "stepup" ? stepPct > 0 : extraCount > 0);
+    var savedReal = saved >= 1;
+    T.set(savedEl, hasStrategy && savedReal ? T.fmt(saved, 0) : "—");
+
+    var note = "";
+    if (!hasStrategy) {
+      note = "Fixed instalment every month for " + yrs + " years.";
     } else if (mode === "stepup") {
-      planNote.textContent = "Instalment rises " + T.fmt(stepPct * 100, 0) +
-        "% each year, repaying the loan " + T.fmt(yrs - month / 12, 1) + " years early.";
+      note = "Instalment rises " + T.fmt(stepPct * 100, 0) +
+        "% each year, repaying the loan " + T.fmt(yrs - month / 12, 1) +
+        " years early" + (savedReal ? " and saving " + T.fmt(saved, 0) + " in interest." : ".");
     } else {
-      planNote.textContent = extraCount + " extra instalment" + (extraCount === 1 ? "" : "s") +
+      note = T.fmt(extraCount, 2) + " extra instalment" + (extraCount === 1 ? "" : "s") +
         " per year spread across the months (" + T.fmt(extraPerMonth, 0) +
-        " extra each month) — " + T.fmt(yrs - month / 12, 1) + " years shorter than the flat plan.";
+        " extra each month) — " + T.fmt(yrs - month / 12, 1) +
+        " years shorter than the flat plan" + (savedReal ? ", saving " + T.fmt(saved, 0) + " in interest." : ".");
     }
+    // Show the strategy summary inside the summary card; keep the plan note for
+    // the error case only.
+    summaryNoteEl.textContent = note;
+    summaryNoteEl.hidden = false;
+    planNote.textContent = "";
   }
 
   function renderPlan() {
