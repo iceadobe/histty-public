@@ -165,17 +165,39 @@
   */
   function initTooltips(root) {
     (root || document).querySelectorAll(".tool-info").forEach(function (info) {
-      if (!info.hasAttribute("tabindex")) info.setAttribute("tabindex", "0");
+      // Tooltips are hover-only and must never interrupt keyboard Tab order, so we
+      // deliberately do NOT make them focusable (no tabindex). Keep them out of the
+      // tab sequence and remove any tabindex that markup may have set.
+      info.removeAttribute("tabindex");
       if (!info.hasAttribute("role")) info.setAttribute("role", "note");
-      info.addEventListener("keydown", function (ev) {
-        if (ev.key === "Enter" || ev.key === " ") {
-          ev.preventDefault();
-          info.classList.toggle("is-open");
-        }
-        if (ev.key === "Escape") info.classList.remove("is-open");
-      });
       info.addEventListener("blur", function () { info.classList.remove("is-open"); });
+
+      // Keep the bubble inside the viewport: near a horizontal edge, anchor it to
+      // that side; if it would spill off the top, flip it below. Measured on hover
+      // because the bubble is display:none until then.
+      info.addEventListener("mouseenter", function () { positionTooltip(info); });
     });
+  }
+
+  function positionTooltip(info) {
+    var text = info.querySelector(".tool-info-text");
+    if (!text) return;
+    text.classList.remove("tool-info--left", "tool-info--right", "tool-info--flip");
+    info.classList.remove("tool-info--left", "tool-info--right", "tool-info--flip");
+    var pad = 8;
+    var r = info.getBoundingClientRect();
+    var w = text.offsetWidth || 240;
+    var vw = document.documentElement.clientWidth;
+    var vh = document.documentElement.clientHeight;
+    // Horizontal: prefer centered; if centered overflows, anchor to the nearer edge.
+    if (r.left - w / 2 < pad) {
+      info.classList.add("tool-info--right");
+    } else if (r.right + w / 2 > vw - pad) {
+      info.classList.add("tool-info--left");
+    }
+    // Vertical: bubble sits above by default; flip below if it would clip the top.
+    var aboveTop = r.top - (text.offsetHeight || 60) - 8;
+    if (aboveTop < pad) info.classList.add("tool-info--flip");
   }
 
   /* ---- Misc ------------------------------------------------------------- */
@@ -260,6 +282,44 @@
     syncFormatUI();
     document.addEventListener("toolformatchange", syncFormatUI);
     wireThemeToggle();
+    wireNavAutoHide();
+  }
+
+  // Auto-hide the nav exactly like the site header (data-header-desktop="auto"):
+  // slide up when scrolling down, slide back when scrolling up. Uses the same
+  // 20px accuracy threshold as theme.js so the motion matches the rest of histty.in.
+  function wireNavAutoHide() {
+    var nav = document.querySelector(".tool-nav");
+    if (!nav) return;
+    // The nav is position:fixed, so reserve its height on the body. Measure it
+    // (it can wrap to two lines on narrow viewports) and keep the offset in sync.
+    function syncNavOffset() {
+      document.body.style.paddingTop = nav.getBoundingClientRect().height + "px";
+    }
+    syncNavOffset();
+    window.addEventListener("resize", syncNavOffset);
+    var ACCURACY = 20;
+    var last = window.pageYOffset;
+    var ticking = false;
+    window.addEventListener("scroll", function () {
+      if (ticking) return;
+      ticking = true;
+      window.requestAnimationFrame(function () {
+        var current = window.pageYOffset;
+        var delta = current - last;
+        // Only act once the accumulated movement crosses the threshold, then reset
+        // the reference. Accumulating (instead of resetting `last` every frame)
+        // means gentle/trackpad scrolling still toggles the nav.
+        if (delta > ACCURACY) {
+          nav.classList.add("is-hidden");
+          last = current;
+        } else if (delta < -ACCURACY) {
+          nav.classList.remove("is-hidden");
+          last = current;
+        }
+        ticking = false;
+      });
+    }, { passive: true });
   }
 
   function syncFormatUI() {
