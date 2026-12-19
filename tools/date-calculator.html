@@ -83,6 +83,7 @@
         </span>
         <span class="tool-result-value" id="days">—</span>
       </div>
+      <div class="tool-hint" id="reversedNote" hidden>The dates were swapped — the earlier date was used as the start. The gap shown is the same either way.</div>
       <div class="tool-result">
         <span class="tool-result-label">Weeks
           <span class="tool-info">i<span class="tool-info-text">Days ÷ 7.</span></span>
@@ -121,6 +122,7 @@
   var betweenFields = T.qs("#betweenFields"), ageFields = T.qs("#ageFields");
   var ageRow = T.qs("#ageRow"), nextBdayRow = T.qs("#nextBdayRow");
   var ageEl = T.qs("#age"), daysEl = T.qs("#days"), weeksEl = T.qs("#weeks"), monthsEl = T.qs("#months"), hoursEl = T.qs("#hours"), nextEl = T.qs("#nextBday");
+  var reversedNote = T.qs("#reversedNote");
 
   function getMode() {
     var checked = modeRadios.filter(function (r) { return r.checked; })[0];
@@ -164,6 +166,7 @@
   function clear() {
     T.set(ageEl, "—"); T.set(daysEl, "—"); T.set(weeksEl, "—");
     T.set(monthsEl, "—"); T.set(hoursEl, "—"); T.set(nextEl, "—");
+    if (reversedNote) reversedNote.hidden = true;
   }
 
   function compute() {
@@ -172,6 +175,7 @@
     nextBdayRow.hidden = !isAge;
 
     if (isAge) {
+      if (reversedNote) reversedNote.hidden = true;
       var start = parse(dob);
       var end = parse(asof) || new Date();
       if (!start || start > end) { clear(); return; }
@@ -190,7 +194,9 @@
 
     var a = parse(from), b = parse(to);
     if (!a || !b) { clear(); return; }
-    if (a > b) { var tmp = a; a = b; b = tmp; }
+    var swapped = a > b;
+    if (swapped) { var tmp = a; a = b; b = tmp; }
+    if (reversedNote) reversedNote.hidden = !swapped;
     var days = Math.round((b.getTime() - a.getTime()) / 86400000);
     var c2 = calendarDiff(a, b);
     T.set(daysEl, T.fmt(days, 0));
