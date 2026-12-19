@@ -1,11 +1,19 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en-us">
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-<title>Date Calculator | histty.in</title>
+<title>Date Calculator - HISTTY — His Terminal To Yesterday</title>
 <meta name="description" content="Days between two dates, or exact age from a date of birth. Runs entirely in your browser."/>
-<link rel="stylesheet" href="/tools/tools.css?v=4"/>
+<link rel="canonical" href="https://histty.in/tools/date-calculator.html"/>
+<meta property="og:title" content="Date Calculator"/>
+<meta property="og:type" content="website"/>
+<meta property="og:url" content="https://histty.in/tools/date-calculator.html"/>
+<meta property="og:description" content="Days between two dates, or exact age from a date of birth. Runs entirely in your browser."/>
+<meta property="og:image" content="https://histty.in/images/histty-full.png"/>
+<meta name="twitter:card" content="summary_large_image"/>
+<meta name="twitter:image" content="https://histty.in/images/histty-full.png"/>
+<link rel="stylesheet" href="/tools/tools.css?v=5"/>
 </head>
 <body class="tool-page">
 <div class="tool-topbar">
@@ -40,13 +48,13 @@
           <label class="tool-label" for="from">From date
             <span class="tool-info">i<span class="tool-info-text">The earlier date.</span></span>
           </label>
-          <input class="tool-input" id="from" type="date" value="2026-01-01"/>
+          <input class="tool-input" id="from" type="date"/>
         </div>
         <div class="tool-field">
           <label class="tool-label" for="to">To date
             <span class="tool-info">i<span class="tool-info-text">The later date.</span></span>
           </label>
-          <input class="tool-input" id="to" type="date" value="2026-01-31"/>
+          <input class="tool-input" id="to" type="date"/>
         </div>
         <div class="tool-hint">The count excludes the start date and includes the end date, so Jan 1 → Jan 31 is 30 days.</div>
       </div>
@@ -56,7 +64,7 @@
           <label class="tool-label" for="dob">Date of birth
             <span class="tool-info">i<span class="tool-info-text">The date the person was born.</span></span>
           </label>
-          <input class="tool-input" id="dob" type="date" value="1996-05-15"/>
+          <input class="tool-input" id="dob" type="date"/>
         </div>
         <div class="tool-field">
           <label class="tool-label" for="asof">Age on date

@@ -69,6 +69,16 @@ body.tool-page {
   padding-top: var(--tool-nav-height);
 }
 
+/* ---- Site footer (injected by tools.js) ------------------------------- */
+.tool-footer {
+  margin-top: 32px;
+  padding: 22px 20px;
+  border-top: 1px solid var(--tool-border);
+  font-size: 12.5px;
+  color: var(--tool-text-secondary);
+  text-align: center;
+}
+
 /* ---- Site nav (injected by tools.js) ---------------------------------- */
 /* Mirrors the site's real header so tool pages feel native. */
 .tool-nav {

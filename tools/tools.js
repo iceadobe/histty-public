@@ -352,6 +352,16 @@
     update();
   }
 
+  // Site-consistent footer, matching the main site's footer line.
+  function injectFooter() {
+    if (document.querySelector(".tool-footer")) return;
+    var year = new Date().getFullYear();
+    var el = document.createElement("footer");
+    el.className = "tool-footer";
+    el.innerHTML = 'All content \u00A9 ' + year + ' Himalaya Ghimire. All rights reserved.';
+    document.body.appendChild(el);
+  }
+
   /* Expose a small global namespace for tool pages. */
   window.ToolKit = {
     fmt: fmt,
@@ -370,6 +380,7 @@
 
   document.addEventListener("DOMContentLoaded", function () {
     injectNav();
+    injectFooter();
     initTooltips(document);
   });
 })();
